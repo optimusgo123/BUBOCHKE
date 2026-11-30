@@ -2,7 +2,7 @@
 "use strict";
 
 /* =========================================================
-   BUBOCHKA V6 — custom retro platform adventure
+   BUBOCHKA V9 — romantic pixel platform adventure
    Canvas renderer, camera, country scenes, input, physics,
    collision resolution, animation, audio and game states.
    ========================================================= */
@@ -30,10 +30,10 @@ const imageFiles = {
   marianaJump: "mariana_jump_v7.png",
   arman: "arman.png",
   london: "london_v8.png",
-  paris: "paris.png",
-  germany: "germany.png",
+  paris: "paris_v9.png",
+  germany_v9: "germany_v9.png",
   ukraine_v7: "ukraine_v7.png",
-  poland_v7: "poland_v7.png"
+  poland_v9: "poland_v9.png"
 };
 
 const images = {};
@@ -46,13 +46,13 @@ for (const [key, src] of Object.entries(imageFiles)) {
 const ROUTES = {
   mariana: [
     { name: "UKRAINE 🇺🇦", key: "ukraine_v7", label: "Ukraine" },
-    { name: "POLAND 🇵🇱", key: "poland_v7", label: "Poland" },
-    { name: "GERMANY 🇩🇪", key: "germany", label: "Germany" }
+    { name: "POLAND 🇵🇱", key: "poland_v9", label: "Poland" },
+    { name: "GERMANY 🇩🇪", key: "germany_v9", label: "Germany" }
   ],
   arman: [
     { name: "ENGLAND 🇬🇧", key: "london", label: "London, England" },
     { name: "FRANCE 🇫🇷", key: "paris", label: "Paris, France" },
-    { name: "GERMANY 🇩🇪", key: "germany", label: "Germany" }
+    { name: "GERMANY 🇩🇪", key: "germany_v9", label: "Germany" }
   ]
 };
 
@@ -418,7 +418,7 @@ function collectCoins() {
       coin.collected = true;
       state.score += 1;
       spawnSparkles(coin.x, coin.y);
-      playCoinSound();
+      playHeartSound();
     }
   }
 }
@@ -683,16 +683,41 @@ function drawCoins(time) {
     const x = coin.x - state.cameraX;
     if (x < -30 || x > WIDTH + 30) continue;
 
-    const bob = Math.sin(time * 0.004 + coin.phase) * 3;
-    ctx.fillStyle = "#ffd94c";
+    const bob = Math.sin(time * 0.004 + coin.phase) * 4;
+    const pulse = 1 + Math.sin(time * 0.006 + coin.phase) * 0.08;
+    const y = coin.y + bob;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(pulse, pulse);
+    // Soft halo behind the collectible.
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = "#ff5b9b";
     ctx.beginPath();
-    ctx.ellipse(x, coin.y + bob, 8, 12, 0, 0, Math.PI * 2);
+    ctx.arc(0, 0, 19, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#a87522";
+    ctx.globalAlpha = 1;
+    // Crisp pixel-heart silhouette.
+    ctx.fillStyle = "#e91e63";
+    ctx.beginPath();
+    ctx.moveTo(0, 12);
+    ctx.lineTo(-13, 1);
+    ctx.lineTo(-14, -6);
+    ctx.lineTo(-9, -12);
+    ctx.lineTo(-3, -12);
+    ctx.lineTo(0, -7);
+    ctx.lineTo(3, -12);
+    ctx.lineTo(9, -12);
+    ctx.lineTo(14, -6);
+    ctx.lineTo(13, 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#8d1746";
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.fillStyle = "#fff1a3";
-    ctx.fillRect(x - 2, coin.y - 7 + bob, 2, 7);
+    ctx.fillStyle = "#ffb3d0";
+    ctx.fillRect(-8, -8, 4, 4);
+    ctx.fillRect(-3, -11, 3, 3);
+    ctx.restore();
   }
 }
 
@@ -730,7 +755,10 @@ function drawCharacter(time) {
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.translate(screenX + player.w / 2, player.y + player.h);
-  ctx.scale((state.active === "mariana" ? -player.facing : player.facing) * squashX, squashY);
+  const spriteDirection = state.active === "mariana" && airborne
+    ? player.facing
+    : (state.active === "mariana" ? -player.facing : player.facing);
+  ctx.scale(spriteDirection * squashX, squashY);
   ctx.rotate(lean);
   if (player.invulnerable > 0 && Math.floor(player.invulnerable / 5) % 2 === 0) {
     ctx.globalAlpha = 0.45;
@@ -826,7 +854,7 @@ function spawnSparkles(x, y) {
       life: 24,
       maxLife: 24,
       size: 4,
-      color: i % 2 ? "#fff0a0" : "#ff86bb"
+      color: i % 2 ? "#fff1f7" : "#ff5d9e"
     });
   }
 }
@@ -846,7 +874,7 @@ function updateParticles(dt) {
 function updateHud() {
   if (!state.player) return;
   $("country").textContent = currentRegion().name;
-  $("hearts").textContent = "♡ " + state.score;
+  $("hearts").textContent = "♥ " + state.score;
   $("progress").textContent =
     Math.min(100, Math.floor(state.player.x / WORLD_WIDTH * 100)) + "%";
 }
@@ -962,7 +990,7 @@ function playJumpSound() {
   beep(660, 0.12, 0.018, "square");
 }
 
-function playCoinSound() {
+function playHeartSound() {
   beep(990, 0.08, 0.015, "sine");
   window.setTimeout(() => beep(1320, 0.1, 0.012, "sine"), 55);
 }

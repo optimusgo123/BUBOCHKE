@@ -1,37 +1,33 @@
-BUBOCHKA V8 — LONGER PLATFORMER UPDATE
+BUBOCHKA V9 — COUNTRY PANORAMAS + HEART COLLECTIBLES
 
-This package updates the existing BUBOCHKE GitHub Pages game.
-Upload ALL files in this archive to the ROOT of the repository and replace files with matching names.
+Upload ALL files in this ZIP to the ROOT of the GitHub Pages repository, replacing files with matching names.
 
-V8 changes:
-- Real ground pits in every country section. The floor is removed over each gap; jump across or fall and respawn at the latest country checkpoint.
-- A visible Restart button resets the complete two-character journey from the originally selected traveller.
-- Mariana's left/right sprite orientation is corrected by reversing the facing transform.
-- More collectible hearts/coins and extra high floating platforms.
-- Added subtle animated ambient glints for more life in the scenery.
-- New detailed London panorama for Arman's England section.
-- Cache-busted style.css and game.js references so browsers fetch V8 rather than old cached code.
+V9 updates:
+- New Warsaw/Poland scenic panorama.
+- New Paris/France scenic panorama.
+- New Berlin/Germany panorama featuring the Brandenburg Gate, TV Tower, Reichstag-inspired dome, German flag, river and city lights.
+- Mariana jump pose now uses the correct facing transform: the supplied jump sprite faces right, so rightward jumps face right and leftward jumps face left.
+- Replaced gold coin collectibles with animated pink heart pickups, including a glow and pink heart pickup sound/particles.
+- Updated HUD score symbol to a heart.
+- Cache-busted stylesheet and JavaScript references so browsers fetch V9 assets.
 
-Journey:
+Routes:
 - Mariana: Ukraine → Poland → Germany.
 - Arman: England/London → France/Paris → Germany.
-- Automatic hand-off between journeys and the shared final meeting.
 
 Controls:
 - Left / Right arrows or A / D: move.
 - Space / Up / W: jump.
-- Mobile: hold the left/right buttons; tap Jump.
-- Restart: restarts the whole journey.
-- Escape: pause.
+- Mobile: hold direction buttons and tap Jump.
+- Restart: restarts the journey.
 
 Installation:
-1. Download and unzip BUBOCHKA_V8_COMPLETE.zip.
-2. Open your GitHub repository BUBOCHKE.
+1. Unzip BUBOCHKA_V9_COMPLETE.zip.
+2. Open the BUBOCHKE repository on GitHub.
 3. Add file → Upload files.
-4. Select every file from this folder (including london_v8.png).
+4. Select all files from the unzipped folder (including paris_v9.png, poland_v9.png and germany_v9.png).
 5. Commit changes to main.
-6. Wait for GitHub Pages to finish publishing.
+6. Wait for GitHub Pages to publish.
 7. Open https://optimusgo123.github.io/BUBOCHKE/ and hard-refresh with Ctrl+Shift+R.
 
-Important:
-Keep all image files beside index.html in the repository root. Do not upload the ZIP itself instead of its contents.
+Keep every image beside index.html in the repository root. Upload the contents of the ZIP, not the ZIP file itself.

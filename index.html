@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BUBOCHKA ❤️</title>
+<style>
+:root{--pink:#f5b6d0;--blue:#9cc9f5;--ink:#17213b}
+*{box-sizing:border-box}body{margin:0;background:#10182a;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:grid;place-items:center;min-height:100vh}
+#wrap{width:min(100vw,1000px);padding:12px}header{display:flex;justify-content:space-between;align-items:center;padding:6px 4px 12px}h1{font-size:clamp(22px,4vw,34px);margin:0;letter-spacing:2px}.small{opacity:.8;font-size:13px}
+#stage{position:relative;border:3px solid #fff;border-radius:18px;overflow:hidden;background:#8bd5f5;box-shadow:0 18px 50px #0008}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;background:linear-gradient(#10203a55,#10203ac9)}
+.screen h2{font-size:clamp(25px,5vw,48px);margin:0 0 8px;text-shadow:3px 3px #17213b}.screen p{max-width:560px;line-height:1.5;margin:4px 0 16px}
+.choices{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}.choice{border:0;border-radius:16px;padding:12px 18px;min-width:180px;font-weight:900;font-size:19px;color:#18213b;cursor:pointer;box-shadow:0 5px 0 #0004}.pink{background:var(--pink)}.blue{background:var(--blue)}
+button{font:inherit}.mainbtn{background:#fff;color:#17213b;border:0;border-radius:999px;padding:12px 25px;font-weight:800;cursor:pointer}.hud{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;font-weight:800;text-shadow:2px 2px #17213b}
+#controls{display:flex;justify-content:space-between;align-items:center;padding:12px 4px 0;gap:10px}.pad{display:flex;gap:9px}.ctrl{border:0;border-radius:14px;background:#ffffffdf;color:#18213b;font-weight:900;font-size:24px;width:62px;height:54px;box-shadow:0 4px 0 #0004;touch-action:none}.jump{width:100px;background:#f5b6d0}.toolbtn{border:1px solid #ffffff55;background:#ffffff15;color:white;border-radius:12px;padding:9px 12px;cursor:pointer}
+@media(min-width:760px){#controls{opacity:.9}.ctrl{width:56px;height:46px}} 
+</style></head><body><div id="wrap">
+<header><h1>BUBOCHKA <span>❤️</span></h1><div class="small">A little journey to each other</div></header>
+<div id="stage"><canvas id="game" width="960" height="540"></canvas><div class="hud" id="hud" hidden><span id="who">MARIANA</span><span id="stats">♡ 0</span><span id="country">UKRAINE 🇺🇦</span></div>
+<div class="screen" id="menu"><h2>OUR LITTLE ADVENTURE ❤️</h2><p>Two journeys. One place to meet.<br>Choose who starts the journey.</p><div class="choices"><button class="choice pink" onclick="start('mariana')">🌸 MARIANA</button><button class="choice blue" onclick="start('arman')">💙 ARMAN</button></div><p class="small">Easy mode · collect hearts · reach Germany</p></div>
+<div class="screen" id="transition" hidden><h2 id="transTitle">Wonderful!</h2><p id="transText">One journey complete.</p><button class="mainbtn" onclick="nextJourney()">Continue ❤️</button></div>
+<div class="screen" id="ending" hidden><h2>FINALLY TOGETHER ❤️</h2><p>No matter how far, we found each other.</p><button class="mainbtn" onclick="location.reload()">Play again</button></div>
+</div>
+<div id="controls"><div class="pad"><button class="ctrl" id="left">←</button><button class="ctrl" id="right">→</button></div><button class="toolbtn" id="sound">♫ Sound: on</button><button class="ctrl jump" id="jump">JUMP ↑</button></div>
+<p class="small" style="text-align:center">Computer: ← → to move · Space / ↑ to jump. Phone: use the buttons.</p>
+</div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const img={mariana:new Image(),arman:new Image()};img.mariana.src='mariana.png';img.arman.src='arman.png';
+const countries={mariana:[['UKRAINE 🇺🇦','#6cc8e8','#f6d56b'],['POLAND 🇵🇱','#8bd5e8','#e7a8a1'],['GERMANY 🇩🇪','#83c9ed','#a6d58a']],arman:[['ENGLAND 🇬🇧','#83c9ed','#8bc58d'],['FRANCE 🇫🇷','#91d5ef','#e7b1a2'],['GERMANY 🇩🇪','#83c9ed','#a6d58a']]};
+let state='menu',first='',active='',completed=[],world=0,scroll=0,hearts=0,player={x:90,y:390,vy:0,on:false},keys={},sound=true,audio=null,frame=0,obstacles=[],collectibles=[];
+function music(){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();let now=audio.currentTime;[523,659,784,659].forEach((f,i)=>{let o=audio.createOscillator(),g=audio.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,now+i*.18);g.gain.exponentialRampToValueAtTime(.045,now+i*.18+.03);g.gain.exponentialRampToValueAtTime(.0001,now+i*.18+.16);o.connect(g);g.connect(audio.destination);o.start(now+i*.18);o.stop(now+i*.18+.18)})}catch(e){}}
+function start(which){first=which;active=which;completed=[];hearts=0;beginRoute()}
+function beginRoute(){state='play';world=0;scroll=0;player={x:95,y:390,vy:0,on:false};collectibles=[];obstacles=[];for(let i=0;i<20;i++)collectibles.push({x:350+i*220,y:310-(i%3)*55,got:false});for(let i=0;i<12;i++)obstacles.push({x:600+i*340,w:42});document.querySelectorAll('.screen').forEach(e=>e.hidden=true);hud.hidden=false;updateHud();music();loop()}
+function updateHud(){document.getElementById('who').textContent=active.toUpperCase();document.getElementById('stats').textContent='♡ '+hearts;document.getElementById('country').textContent=countries[active][Math.min(world,2)][0]}
+function nextJourney(){if(completed.length===1){active=first==='mariana'?'arman':'mariana';beginRoute()}else{state='ending';document.getElementById('transition').hidden=true;document.getElementById('ending').hidden=false;hud.hidden=true;drawEnding()}}
+function finishRoute(){if(state!=='play')return;state='transition';completed.push(active);hud.hidden=true;document.getElementById('transTitle').textContent=active==='mariana'?'Mariana reached Germany! 🌸':'Arman reached Germany! 💙';document.getElementById('transText').textContent=completed.length===1?'One journey is complete. The other is ready to begin!':'Both journeys are complete!';document.getElementById('transition').hidden=false}
+function drawSky(){let c=countries[active][Math.min(2,Math.floor(scroll/1900))];let g=ctx.createLinearGradient(0,0,0,540);g.addColorStop(0,c[1]);g.addColorStop(1,'#d7f4dc');ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
+ctx.fillStyle='#fff9';for(let i=0;i<5;i++){let x=((i*250-scroll*.18)%1200+1200)%1200-100;ctx.fillRect(x,75+i%2*35,95,20);ctx.fillRect(x+22,60+i%2*35,50,18)}
+ctx.fillStyle='#74b77c';for(let i=0;i<8;i++){let x=((i*180-scroll*.35)%1200+1200)%1200-100;ctx.beginPath();ctx.arc(x,380,95,Math.PI,0);ctx.fill()}
+}
+function draw(){drawSky();let ground=455;ctx.fillStyle='#58a85e';ctx.fillRect(0,ground,960,85);ctx.fillStyle='#347d4a';for(let i=0;i<50;i++)ctx.fillRect((i*24-scroll%24),ground+12,12,4);
+for(let i=0;i<collectibles.length;i++){let c=collectibles[i];if(!c.got){let x=c.x-scroll;if(x>-20&&x<980){ctx.fillStyle='#ff6f9e';ctx.font='28px serif';ctx.fillText('♥',x,c.y)}}}
+for(let o of obstacles){let x=o.x-scroll;if(x>-50&&x<1000){ctx.fillStyle='#986b45';ctx.fillRect(x,ground-22,o.w,22);ctx.fillStyle='#6c4932';ctx.fillRect(x+8,ground-30,10,8)}}
+ctx.fillStyle='#e8d9a1';for(let i=0;i<6;i++){let x=((i*190-scroll*.8)%1100+1100)%1100;ctx.fillRect(x,ground-55,3,55)}
+let im=img[active];if(im.complete&&im.naturalWidth){let h=115,w=im.naturalWidth/im.naturalHeight*h;ctx.drawImage(im,player.x,player.y,w,h)}else{ctx.fillStyle=active==='mariana'?'#e88ab6':'#5a9bd8';ctx.fillRect(player.x,player.y,45,65)}
+// simple destination flag
+let endX=5600-scroll;if(endX<1100){ctx.fillStyle='#fff';ctx.fillRect(endX,ground-160,5,160);ctx.fillStyle='#111';ctx.fillRect(endX+5,ground-158,72,16);ctx.fillStyle='#dd3333';ctx.fillRect(endX+5,ground-142,72,16);ctx.fillStyle='#f5d547';ctx.fillRect(endX+5,ground-126,72,16)}
+}
+function loop(){if(state!=='play')return;frame++;let speed=keys.left?-3.2:keys.right?3.2:2.0; // gentle auto-forward
+if(keys.left)speed=-3.2;if(keys.right)speed=3.2;scroll=Math.max(0,scroll+speed);player.vy+=.48;player.y+=player.vy;if(player.y>groundY()-105){player.y=groundY()-105;player.vy=0;player.on=true}
+let px=scroll+player.x+30;for(let c of collectibles){if(!c.got&&Math.abs(c.x-px)<35&&Math.abs(c.y-player.y)<85){c.got=true;hearts++;document.getElementById('stats').textContent='♡ '+hearts}}
+for(let o of obstacles){if(Math.abs(o.x-px)<35&&player.y>groundY()-145){player.vy=-8;player.y-=8}}
+world=Math.min(2,Math.floor(scroll/1900));updateHud();draw();if(scroll>5450){finishRoute();return}requestAnimationFrame(loop)}
+function groundY(){return 455}
+function drawEnding(){ctx.fillStyle='#9bd7ef';ctx.fillRect(0,0,960,540);ctx.fillStyle='#69b86e';ctx.fillRect(0,420,960,120);ctx.fillStyle='#fff';ctx.fillRect(470,175,6,245);ctx.fillStyle='#111';ctx.fillRect(476,180,110,25);ctx.fillStyle='#d22';ctx.fillRect(476,205,110,25);ctx.fillStyle='#f4d23c';ctx.fillRect(476,230,110,25);ctx.drawImage(img.mariana,365,285,85,135);ctx.drawImage(img.arman,470,300,85,135);ctx.font='48px serif';ctx.fillText('❤️',438,270)}
+function setKey(k,v){keys[k]=v}document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft')setKey('left',true);if(e.key==='ArrowRight')setKey('right',true);if(e.key===' '||e.key==='ArrowUp'){if(state==='play'&&player.on){player.vy=-11;player.on=false}}});
+document.addEventListener('keyup',e=>{if(e.key==='ArrowLeft')setKey('left',false);if(e.key==='ArrowRight')setKey('right',false)});
+function bind(id,k){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();if(k==='jump'){if(state==='play'&&player.on){player.vy=-11;player.on=false}}else keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{if(k!=='jump')keys[k]=false}))}
+bind('left','left');bind('right','right');bind('jump','jump');document.getElementById('sound').onclick=()=>{sound=!sound;document.getElementById('sound').textContent='♫ Sound: '+(sound?'on':'off');if(sound)music()};
+</script></body></html>

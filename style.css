@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;background:#101827;color:#fff;font-family:system-ui,Arial,sans-serif;display:grid;place-items:center}
+.shell{width:min(100%,1050px);padding:12px}
+header{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}
+h1{font-size:clamp(22px,4vw,34px);letter-spacing:2px;margin:0}
+h1 span{margin-left:8px}
+header p{font-size:12px;opacity:.8}
+.game-frame{position:relative;border:3px solid #fff9ed;border-radius:13px;overflow:hidden;background:#75c6e8;box-shadow:0 18px 50px #0007}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}
+.hud{position:absolute;z-index:2;top:10px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;font-size:clamp(11px,1.8vw,16px);text-shadow:2px 2px #19213a;pointer-events:none}
+.overlay{position:absolute;inset:0;z-index:3;background:#101827c9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px}
+.overlay h2{font-size:clamp(25px,5vw,45px);margin:0 0 10px;text-shadow:3px 3px #24304c}
+.overlay p{line-height:1.5;max-width:600px;margin:5px 0 18px}
+.choices{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+button{font:inherit;font-weight:900;border:0;cursor:pointer;user-select:none;-webkit-user-select:none}
+.choices button{min-width:185px;padding:14px 20px;border-radius:14px;font-size:19px;color:#172033;box-shadow:0 5px #0004}
+.pink{background:#f3b5d0}.blue{background:#a7d1f5}
+.main-button{background:white;color:#172033;border-radius:99px;padding:12px 26px}
+.overlay small{opacity:.8;margin-top:18px}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 3px 0}
+.direction-pad{display:flex;gap:9px}
+.control{width:64px;height:54px;border-radius:13px;background:white;color:#172033;font-size:24px;box-shadow:0 4px #0005;touch-action:none}
+.jump{width:108px;background:#f2b5cf;font-size:16px}
+.sound{background:#ffffff17;color:white;border:1px solid #ffffff55;padding:10px 13px;border-radius:11px}
+.help{text-align:center;font-size:12px;opacity:.8;margin:9px 0}
+@media(max-width:560px){header p{display:none}.control{width:57px;height:50px}.help{font-size:10px}}

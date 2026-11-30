@@ -1,143 +1,47 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>BUBOCHKA ❤️</title>
-<style>
-*{box-sizing:border-box}[hidden]{display:none!important}
-:root{color-scheme:dark}body{margin:0;background:#111827;color:#fff;font-family:system-ui,Arial,sans-serif;min-height:100vh;display:grid;place-items:center}
-#wrap{width:min(100%,1050px);padding:12px}header{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}h1{font-size:clamp(22px,4vw,34px);letter-spacing:2px;margin:0}.tag{font-size:12px;opacity:.8}
-#stage{position:relative;border:3px solid #f7f5e9;border-radius:12px;overflow:hidden;background:#78c9ed;box-shadow:0 18px 45px #0008}
-canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}
-#hud{position:absolute;top:10px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;font-weight:900;text-shadow:2px 2px #18213b;pointer-events:none;font-size:clamp(11px,2vw,16px)}
-.overlay{position:absolute;inset:0;background:#111827c9;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:18px}
-.overlay h2{font-size:clamp(25px,5vw,44px);margin:0 0 10px}.overlay p{max-width:600px;line-height:1.5;margin:5px 0 16px}
-.choices{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
-button{font:inherit;font-weight:900;cursor:pointer;border:0}.choice{min-width:185px;padding:14px 20px;border-radius:14px;font-size:19px;color:#172033;box-shadow:0 5px #0004}.pink{background:#f4b6d0}.blue{background:#a7d1f6}.main{background:#fff;color:#172033;padding:12px 25px;border-radius:999px}
-#controls{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 3px 0}.pad{display:flex;gap:9px}.ctrl{width:64px;height:54px;border-radius:13px;background:#fff;color:#172033;font-size:24px;box-shadow:0 4px #0005;touch-action:none;user-select:none}.jump{width:106px;background:#f4b6d0;font-size:16px}.sound{background:#ffffff16;color:#fff;border:1px solid #ffffff55;padding:10px 13px;border-radius:11px}
-.note{text-align:center;font-size:12px;opacity:.8;margin:8px 0}
-@media(max-width:560px){.tag{display:none}.ctrl{width:57px;height:50px}.note{font-size:11px}}
-</style></head>
-<body><main id="wrap">
-<header><h1>BUBOCHKA ❤️</h1><div class="tag">A little journey to each other</div></header>
-<div id="stage">
-<canvas id="game" width="960" height="540"></canvas>
-<div id="hud" hidden><span id="heroName">MARIANA</span><span id="hearts">♡ 0</span><span id="country">UKRAINE 🇺🇦</span><span id="progress">0%</span></div>
-<section class="overlay" id="menu"><h2>OUR LITTLE ADVENTURE ❤️</h2><p>Two long journeys, one meeting place.<br>Choose who begins. You control every step.</p><div class="choices"><button class="choice pink" onclick="startGame('mariana')">🌸 MARIANA</button><button class="choice blue" onclick="startGame('arman')">💙 ARMAN</button></div><p class="note">Move with ← → · Jump with SPACE · No enemies, just a lovely adventure.</p></section>
-<section class="overlay" id="between" hidden><h2 id="betweenTitle">One journey complete!</h2><p id="betweenText"></p><button class="main" onclick="continueGame()">Continue ❤️</button></section>
-<section class="overlay" id="finish" hidden><h2>FINALLY TOGETHER ❤️</h2><p>From two different roads to one place.<br>Welcome to Germany!</p><button class="main" onclick="location.reload()">Play again</button></section>
-</div>
-<div id="controls"><div class="pad"><button class="ctrl" id="left">←</button><button class="ctrl" id="right">→</button></div><button class="sound" id="sound">♫ Sound: on</button><button class="ctrl jump" id="jump">JUMP ↑</button></div>
-<p class="note">Computer: ← → / A D to move · SPACE / ↑ / W to jump. Phone: hold the buttons.</p>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="shell">
+  <header><h1>BUBOCHKA <span>❤️</span></h1><p>A little journey to each other</p></header>
+  <section class="game-frame">
+    <canvas id="game" width="960" height="540" aria-label="BUBOCHKA platform game"></canvas>
+    <div class="hud" id="hud" hidden>
+      <b id="heroName">MARIANA</b><b id="hearts">♡ 0</b><b id="country">UKRAINE 🇺🇦</b><b id="progress">0%</b>
+    </div>
+    <section class="overlay" id="menu">
+      <h2>OUR LITTLE ADVENTURE ❤️</h2>
+      <p>Two journeys, one meeting place.<br>Choose who starts. You control every step.</p>
+      <div class="choices">
+        <button class="pink" id="chooseMariana">🌸 MARIANA</button>
+        <button class="blue" id="chooseArman">💙 ARMAN</button>
+      </div>
+      <small>Move: ← → or A / D · Jump: SPACE / ↑ / W</small>
+    </section>
+    <section class="overlay" id="between" hidden>
+      <h2 id="betweenTitle">Journey complete!</h2><p id="betweenText"></p>
+      <button class="main-button" id="continue">Continue ❤️</button>
+    </section>
+    <section class="overlay" id="finish" hidden>
+      <h2>FINALLY TOGETHER ❤️</h2><p>You both made it to Germany.</p>
+      <button class="main-button" id="again">Play again</button>
+    </section>
+    <section class="overlay" id="pause" hidden>
+      <h2>PAUSED</h2><p>Take your time ❤️</p><button class="main-button" id="resume">Continue</button>
+    </section>
+  </section>
+  <nav class="controls">
+    <div class="direction-pad"><button class="control" id="left" aria-label="Move left">←</button><button class="control" id="right" aria-label="Move right">→</button></div>
+    <button class="sound" id="sound">♫ Sound: on</button>
+    <button class="control jump" id="jump">JUMP ↑</button>
+  </nav>
+  <p class="help">Computer: ← → / A D to move · SPACE / ↑ / W to jump · ESC to pause. Phone: hold the direction buttons.</p>
 </main>
-<script>
-'use strict';
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-const $=id=>document.getElementById(id);
-const sprites={mariana:new Image(),arman:new Image()};
-sprites.mariana.src='mariana.png';sprites.arman.src='arman.png';
-const backdrops={london:new Image(),paris:new Image(),germany:new Image(),ukraine:new Image(),poland:new Image()};for(const name of Object.keys(backdrops))backdrops[name].src=name+'.png';
-const routes={
- mariana:[
-  {name:'UKRAINE 🇺🇦',kind:'ukraine',sky1:'#59b8ed',sky2:'#e5f7ff',hill:'#75ad65'},
-  {name:'POLAND 🇵🇱',kind:'poland',sky1:'#72c5eb',sky2:'#f5e8df',hill:'#729d67'},
-  {name:'GERMANY 🇩🇪',kind:'germany',sky1:'#70bde9',sky2:'#e9f0d8',hill:'#6b9c61'}],
- arman:[
-  {name:'ENGLAND 🇬🇧',kind:'england',sky1:'#76bde2',sky2:'#e5f1ee',hill:'#719d6c'},
-  {name:'FRANCE 🇫🇷',kind:'france',sky1:'#8bcbe9',sky2:'#ffe6d8',hill:'#7ba66a'},
-  {name:'GERMANY 🇩🇪',kind:'germany',sky1:'#70bde9',sky2:'#e9f0d8',hill:'#6b9c61'}]
-};
-const SEG=3200,WORLD=SEG*3,GROUND=438,PLAYER_W=54,PLAYER_H=96;
-let state='menu',first='',active='',finished=[],player=null,camera=0,score=0,keys={left:false,right:false},blocks=[],platforms=[],coins=[],audio=null,soundOn=true,lastFrame=0,levelStart=0;
-function makeLevel(){
- blocks=[];platforms=[];coins=[];
- // A long level with alternating brick blocks, low walls and floating platforms.
- for(let i=0;i<58;i++){
-  const x=340+i*158,kind=i%6;
-  if(kind===0)blocks.push({x,y:GROUND-36,w:42,h:36,type:'brick'});
-  else if(kind===1)blocks.push({x,y:GROUND-58,w:58,h:58,type:'pipe'});
-  else if(kind===2)platforms.push({x,y:GROUND-115,w:116,h:18});
-  else if(kind===3){platforms.push({x,y:GROUND-78,w:86,h:18});blocks.push({x:x+120,y:GROUND-30,w:44,h:30,type:'brick'});}
-  else if(kind===4)blocks.push({x,y:GROUND-24,w:70,h:24,type:'crate'});
-  else platforms.push({x,y:GROUND-145,w:100,h:18});
- }
- for(let i=0;i<90;i++)coins.push({x:230+i*100,y:GROUND-95-(i%4)*24,taken:false});
-}
-function startGame(w){first=w;active=w;finished=[];score=0;beginRoute();}
-function beginRoute(){
- state='play';camera=0;keys={left:false,right:false};levelStart=performance.now();
- player={x:90,y:GROUND-PLAYER_H,w:PLAYER_W,h:PLAYER_H,vx:0,vy:0,onGround:false,checkpoint:90,invulnerable:0};
- makeLevel();['menu','between','finish'].forEach(id=>$(id).hidden=true);$('hud').hidden=false;
- $('heroName').textContent=active.toUpperCase();startMusic();lastFrame=0;requestAnimationFrame(loop);
-}
-function routeIndex(){return Math.min(2,Math.floor(player.x/SEG));}
-function updateHud(){
- $('country').textContent=routes[active][routeIndex()].name;
- $('hearts').textContent='♡ '+score;
- $('progress').textContent=Math.min(100,Math.floor(player.x/WORLD*100))+'%';
-}
-function continueGame(){
- if(finished.length===1){active=first==='mariana'?'arman':'mariana';beginRoute();}
- else{state='finish';$('between').hidden=true;$('finish').hidden=false;$('hud').hidden=true;drawEnding();}
-}
-function completeRoute(){
- if(state!=='play')return;state='between';finished.push(active);$('hud').hidden=true;
- $('betweenTitle').textContent=active==='mariana'?'Mariana reached Germany! 🌸':'Arman reached Germany! 💙';
- $('betweenText').textContent=finished.length===1?'One journey is complete. Now the other traveller sets off!':'Both journeys are complete. It is time to meet!';
- $('between').hidden=false;
-}
-function drawCloud(x,y){ctx.fillStyle='#ffffffb9';ctx.fillRect(x,y+12,74,17);ctx.fillRect(x+16,y,40,18);ctx.fillRect(x+52,y+8,31,18);}
-function drawTree(x,y){ctx.fillStyle='#80543a';ctx.fillRect(x+22,y+38,12,48);ctx.fillStyle='#3e8a50';ctx.fillRect(x+2,y+12,52,38);ctx.fillRect(x-7,y+26,70,25);ctx.fillStyle='#65a95b';ctx.fillRect(x+10,y+5,38,24);}
-function drawBackground(){
- const idx=routeIndex(),region=routes[active][idx],img=backdrops[region.kind];
- ctx.fillStyle='#86ccec';ctx.fillRect(0,0,960,540);
- const regionStart=idx*SEG-camera;
- if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,img.naturalWidth,img.naturalHeight,regionStart,0,SEG,540);
- else{const g=ctx.createLinearGradient(0,0,0,540);g.addColorStop(0,region.sky1);g.addColorStop(1,region.sky2);ctx.fillStyle=g;ctx.fillRect(0,0,960,540);}
- if(idx>0){const prev=routes[active][idx-1],im=backdrops[prev.kind];if(im.complete&&im.naturalWidth)ctx.drawImage(im,0,0,im.naturalWidth,im.naturalHeight,idx*SEG-SEG-camera,0,SEG,540);}
- if(idx<2){const next=routes[active][idx+1],im=backdrops[next.kind];if(im.complete&&im.naturalWidth)ctx.drawImage(im,0,0,im.naturalWidth,im.naturalHeight,(idx+1)*SEG-camera,0,SEG,540);}
- ctx.fillStyle='#4f994c';ctx.fillRect(0,GROUND,960,102);ctx.fillStyle='#9bd36a';ctx.fillRect(0,GROUND,960,9);
-}
-function drawBlock(p){
- const x=p.x-camera;if(x<-120||x>1020)return;
- if(p.type==='pipe'){ctx.fillStyle='#278b4b';ctx.fillRect(x+8,p.y+10,p.w-16,p.h-10);ctx.fillStyle='#47b95d';ctx.fillRect(x,p.y,p.w,18);ctx.fillStyle='#176d3a';ctx.fillRect(x+5,p.y+5,p.w-10,6);}
- else if(p.type==='crate'){ctx.fillStyle='#a96e3d';ctx.fillRect(x,p.y,p.w,p.h);ctx.strokeStyle='#69462d';ctx.lineWidth=5;ctx.strokeRect(x+3,p.y+3,p.w-6,p.h-6);ctx.beginPath();ctx.moveTo(x+5,p.y+5);ctx.lineTo(x+p.w-5,p.y+p.h-5);ctx.moveTo(x+p.w-5,p.y+5);ctx.lineTo(x+5,p.y+p.h-5);ctx.stroke();}
- else{ctx.fillStyle='#b86f43';ctx.fillRect(x,p.y,p.w,p.h);ctx.fillStyle='#e39a61';ctx.fillRect(x,p.y,p.w,6);ctx.strokeStyle='#70432f';ctx.lineWidth=2;ctx.strokeRect(x+1,p.y+1,p.w-2,p.h-2);ctx.beginPath();ctx.moveTo(x+p.w/2,p.y);ctx.lineTo(x+p.w/2,p.y+p.h);ctx.stroke();}
-}
-function draw(){
- drawBackground();
- for(const p of blocks)drawBlock(p);
- for(const p of platforms){let x=p.x-camera;if(x>-130&&x<1000){ctx.fillStyle='#a9673d';ctx.fillRect(x,p.y,p.w,p.h);ctx.fillStyle='#e3a56c';ctx.fillRect(x,p.y,p.w,6);ctx.fillStyle='#69432e';for(let j=16;j<p.w;j+=32)ctx.fillRect(x+j,p.y+7,3,7);}}
- for(const q of coins){let x=q.x-camera;if(!q.taken&&x>-20&&x<980){ctx.fillStyle='#ffe05b';ctx.beginPath();ctx.ellipse(x,q.y,8,12,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#b17b28';ctx.stroke();}}
- const im=sprites[active];if(im.complete&&im.naturalWidth){ctx.drawImage(im,player.x-camera,player.y,player.w,player.h);}else{ctx.fillStyle=active==='mariana'?'#ef9bc0':'#649ed1';ctx.fillRect(player.x-camera,player.y,player.w,player.h);}
- // German flag at the end
- const fx=WORLD-190-camera;if(fx<1000){ctx.fillStyle='#f5f2e9';ctx.fillRect(fx,GROUND-180,6,180);ctx.fillStyle='#171717';ctx.fillRect(fx+6,GROUND-178,88,19);ctx.fillStyle='#d32f35';ctx.fillRect(fx+6,GROUND-159,88,19);ctx.fillStyle='#f2c84b';ctx.fillRect(fx+6,GROUND-140,88,19);}
-}
-function resetPlayer(){player.x=player.checkpoint;player.y=GROUND-player.h;player.vx=0;player.vy=0;player.onGround=true;}
-function physics(dt){
- const direction=(keys.right?1:0)-(keys.left?1:0);
- player.vx=direction*3.9; // zero when no key is held
- player.x=Math.max(0,Math.min(WORLD-100,player.x+player.vx*dt));
- const oldBottom=player.y+player.h;
- player.vy=Math.min(player.vy+0.52*dt,13);player.y+=player.vy*dt;player.onGround=false;
- // Ground, raised platforms and blocks are solid from above.
- if(player.y+player.h>=GROUND&&oldBottom<=GROUND+14){player.y=GROUND-player.h;player.vy=0;player.onGround=true;}
- for(const p of platforms){
-  if(player.vy>=0&&player.x+player.w>p.x&&player.x<p.x+p.w&&oldBottom<=p.y+13&&player.y+player.h>=p.y){player.y=p.y-player.h;player.vy=0;player.onGround=true;}
- }
- if(player.y>620)resetPlayer();
- camera=Math.max(0,Math.min(WORLD-960,player.x-300));
- for(const q of coins)if(!q.taken&&Math.abs(q.x-(player.x+player.w/2))<27&&Math.abs(q.y-(player.y+player.h/2))<48){q.taken=true;score++;}
- if(player.x>=WORLD-250)completeRoute();
-}
-function loop(t){if(state!=='play')return;const dt=Math.min((t-lastFrame)/16.67||1,2);lastFrame=t;physics(dt);if(state==='play'){updateHud();draw();requestAnimationFrame(loop);}}
-function jump(){if(state==='play'&&player.onGround){player.vy=-12.2;player.onGround=false;}}
-function drawEnding(){const g=ctx.createLinearGradient(0,0,0,540);g.addColorStop(0,'#78c8ed');g.addColorStop(1,'#e9f3d2');ctx.fillStyle=g;ctx.fillRect(0,0,960,540);ctx.fillStyle='#69a95d';ctx.fillRect(0,GROUND,960,102);ctx.fillStyle='#eee';ctx.fillRect(470,165,6,275);ctx.fillStyle='#171717';ctx.fillRect(476,170,110,25);ctx.fillStyle='#d32f35';ctx.fillRect(476,195,110,25);ctx.fillStyle='#f2c84b';ctx.fillRect(476,220,110,25);if(sprites.mariana.complete)ctx.drawImage(sprites.mariana,365,GROUND-130,85,130);if(sprites.arman.complete)ctx.drawImage(sprites.arman,485,GROUND-130,85,130);ctx.font='50px serif';ctx.fillText('❤️',437,270);}
-function startMusic(){if(!soundOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const now=audio.currentTime,notes=[523,659,784,659,587,698,880,698];notes.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,now+i*.19);g.gain.exponentialRampToValueAtTime(.018,now+i*.19+.025);g.gain.exponentialRampToValueAtTime(.0001,now+i*.19+.16);o.connect(g);g.connect(audio.destination);o.start(now+i*.19);o.stop(now+i*.19+.17);});}catch(e){}}
-function setKey(k,v){keys[k]=v;}
-document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')setKey('left',true);if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')setKey('right',true);if(e.key===' '||e.key==='ArrowUp'||e.key.toLowerCase()==='w')jump();});
-document.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')setKey('left',false);if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')setKey('right',false);});
-function bindButton(id,key){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);if(key==='jump')jump();else setKey(key,true);});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>{if(key!=='jump')setKey(key,false);}));}
-bindButton('left','left');bindButton('right','right');bindButton('jump','jump');
-$('sound').addEventListener('click',()=>{soundOn=!soundOn;$('sound').textContent='♫ Sound: '+(soundOn?'on':'off');if(soundOn)startMusic();});
-</script></body></html>
+<script src="game.js"></script>
+</body>
+</html>

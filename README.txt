@@ -1,28 +1,25 @@
-BUBOCHKA V11 — SMOOTH COUNTRY TRANSITIONS + AUTOMATIC REUNION
+BUBOCHKA V12 — USER-PROVIDED SOUNDTRACK
 
-Upload ALL files in this ZIP to the ROOT of the BUBOCHKE GitHub Pages repository, replacing files with matching names.
+Upload ALL files in this ZIP to the ROOT of the BUBOCHKE GitHub Pages repository, replacing matching files.
 
-V11:
-- New high-detail Warsaw panorama and Berlin panorama, with recognizable landmarks and richer scenery.
-- Soft eased crossfade between each country's panorama over the first 760 world pixels of a new region.
-- Country changes remain automatic as the player progresses.
-- Removed the need to press Continue between journeys; the second traveller starts automatically.
-- After the second journey, the finish scene starts automatically.
-- The reunion is now a clear 6.5-second animated scene: both characters walk together, embrace with moving arms, and floating hearts appear.
-- The finish overlay is transparent so it no longer hides the actual animation. The Play Again button appears after the animation.
-- V11 cache-busting references.
+V12 audio update:
+- Added chornye_glaza_middle.mp3, a 55-second excerpt from the middle of the audio file supplied by the user.
+- The excerpt starts around 2:22 and ends around 3:17 of the original track.
+- It fades in/out slightly and loops as the game's background soundtrack.
+- Playback begins after the user chooses a character (or taps Sound on), respecting browser autoplay restrictions.
+- The Sound button pauses/resumes the actual song.
+- The music continues through the automatic second journey and final reunion.
+- Existing game sound effects remain available.
 
-Routes:
-Mariana: Ukraine → Poland → Germany.
-Arman: England/London → France/Paris → Germany.
+All V11 updates remain included: detailed Warsaw and Berlin scenery, gentle country crossfades, automatic second journey and animated reunion.
 
 Install:
-1. Unzip BUBOCHKA_V11_COMPLETE.zip.
+1. Unzip BUBOCHKA_V12_SOUNDTRACK.zip.
 2. Open GitHub repository BUBOCHKE.
 3. Add file → Upload files.
-4. Upload all files from the ZIP contents and replace matching files.
+4. Upload all files from the extracted ZIP into the repository root, replacing matching files.
 5. Commit changes to main.
-6. Wait for GitHub Pages deployment.
+6. Wait for GitHub Pages to publish.
 7. Open https://optimusgo123.github.io/BUBOCHKE/ and hard-refresh with Ctrl+Shift+R.
 
-Keep all PNG files beside index.html in the repository root.
+Keep chornye_glaza_middle.mp3 in the same root folder as index.html and game.js.

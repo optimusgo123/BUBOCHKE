@@ -47,3 +47,6 @@ button{font:inherit;font-weight:900;border:0;cursor:pointer;user-select:none;-we
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* V12 soundtrack control stays visible and readable */
+#sound { min-width: 118px; }

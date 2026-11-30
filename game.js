@@ -69,6 +69,7 @@ const state = {
   transitionTimer: 0,
   musicOn: true,
   audio: null,
+  songAudio: null,
   keys: { left: false, right: false },
   touch: { left: false, right: false },
   player: null,
@@ -140,7 +141,7 @@ function startRoute() {
   $("heroName").textContent = state.active.toUpperCase();
   setOverlay(null);
   updateHud();
-  playStartJingle();
+  startBackgroundMusic();
   state.lastTime = 0;
   requestAnimationFrame(frame);
 }
@@ -1092,6 +1093,30 @@ function drawFinaleScene(elapsed = 6500) {
 
 /* -------------------- Audio -------------------- */
 
+function startBackgroundMusic() {
+  if (!state.musicOn) return;
+  try {
+    if (!state.songAudio) {
+      state.songAudio = new Audio("chornye_glaza_middle.mp3");
+      state.songAudio.preload = "auto";
+      state.songAudio.loop = true;
+      state.songAudio.volume = 0.42;
+    }
+    if (state.songAudio.paused) {
+      const playback = state.songAudio.play();
+      if (playback && typeof playback.catch === "function") playback.catch(() => {
+        // Some browsers may defer playback until the next user interaction.
+      });
+    }
+  } catch (error) {
+    console.warn("Background music could not start:", error);
+  }
+}
+
+function stopBackgroundMusic() {
+  if (state.songAudio && !state.songAudio.paused) state.songAudio.pause();
+}
+
 function audioContext() {
   try {
     if (!state.audio) {
@@ -1239,7 +1264,8 @@ bindJumpButton();
 $("sound").addEventListener("click", () => {
   state.musicOn = !state.musicOn;
   $("sound").textContent = "♫ Sound: " + (state.musicOn ? "on" : "off");
-  if (state.musicOn) playStartJingle();
+  if (state.musicOn) startBackgroundMusic();
+  else stopBackgroundMusic();
 });
 
 document.addEventListener("keydown", onKeyDown);

@@ -515,51 +515,25 @@ function drawFallbackLandmark(region) {
 }
 
 function drawCountryBackground() {
-  const regionNumber = regionIndex();
-  const region = currentRegion();
-  const image = loadImage(region.key);
-  const offset = state.player.x - regionNumber * REGION_LENGTH;
-  if (!image) {
-    drawFallbackSky(region);
-    return;
+  const index = regionIndex();
+  const route = currentRoute();
+  const regionStart = index * REGION_LENGTH;
+  const camera = state.cameraX;
+
+  // Country images are placed edge-to-edge in world space. No dissolve,
+  // alpha fade or temporary disappearance: the player simply walks from
+  // one panorama into the next, like adjoining levels in a classic platformer.
+  const first = Math.max(0, index - 1);
+  const last = Math.min(route.length - 1, index + 1);
+  for (let i = first; i <= last; i++) {
+    const img = loadImage(route[i].key);
+    if (!img) continue;
+    const worldX = i * REGION_LENGTH;
+    const screenX = worldX - camera;
+    if (screenX > WIDTH || screenX + REGION_LENGTH < 0) continue;
+    ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight,
+                  screenX, 0, REGION_LENGTH, HEIGHT);
   }
-
-  const sourceWidth = Math.min(WIDTH, image.naturalWidth);
-  const maxSourceX = Math.max(0, image.naturalWidth - sourceWidth);
-  const sourceX = Math.max(0, Math.min(maxSourceX, offset));
-
-  // At a border, blend the tail of the previous panorama into the head of
-  // the next panorama. Both images fill the canvas for the whole transition:
-  // no early flash of the next country and no blank/vanishing background.
-  const fadeLength = 900;
-  if (regionNumber > 0 && offset < fadeLength) {
-    const previous = loadImage(currentRoute()[regionNumber - 1].key);
-    if (previous) {
-      const progress = Math.max(0, Math.min(1, offset / fadeLength));
-      const eased = progress * progress * (3 - 2 * progress);
-      const prevCrop = Math.max(0, previous.naturalWidth - sourceWidth - Math.floor(offset * 0.35));
-      ctx.drawImage(previous, prevCrop, 0, sourceWidth, image.naturalHeight,
-                    0, 0, WIDTH, HEIGHT);
-      ctx.globalAlpha = eased;
-      ctx.drawImage(image, sourceX, 0, sourceWidth, image.naturalHeight,
-                    0, 0, WIDTH, HEIGHT);
-      ctx.globalAlpha = 1;
-    } else {
-      ctx.drawImage(image, sourceX, 0, sourceWidth, image.naturalHeight,
-                    0, 0, WIDTH, HEIGHT);
-    }
-  } else {
-    ctx.drawImage(image, sourceX, 0, sourceWidth, image.naturalHeight,
-                  0, 0, WIDTH, HEIGHT);
-  }
-
-  // Gentle atmospheric depth: distant drifting haze and sunlight flecks.
-  const haze = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-  haze.addColorStop(0, "rgba(255,255,255,.06)");
-  haze.addColorStop(.58, "rgba(255,255,255,0)");
-  haze.addColorStop(1, "rgba(255,231,194,.08)");
-  ctx.fillStyle = haze;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
 /* -------------------- World and object drawing -------------------- */
@@ -935,12 +909,54 @@ function beginSecondJourney() {
   startRoute();
 }
 
+function playFinaleTheme() {
+  stopBackgroundMusic();
+  if (!state.musicOn) return;
+  const audio = audioContext();
+  if (!audio) return;
+  const phrase = [523,659,784,1046,988,784,880,1046,784,659,587,523];
+  let index = 0;
+  const tick = () => {
+    if (!state.musicOn || state.mode !== "finish") {
+      if (state.finaleMusicTimer) window.clearInterval(state.finaleMusicTimer);
+      state.finaleMusicTimer = null;
+      return;
+    }
+    const f = phrase[index % phrase.length];
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    const now = audio.currentTime;
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(f, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.018, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+    osc.connect(gain); gain.connect(audio.destination);
+    osc.start(now); osc.stop(now + 0.5);
+    if (index % 3 === 0) {
+      const pad = audio.createOscillator();
+      const pg = audio.createGain();
+      pad.type = "triangle";
+      pad.frequency.value = f / 2;
+      pg.gain.setValueAtTime(0.0001, now);
+      pg.gain.linearRampToValueAtTime(0.005, now + 0.1);
+      pg.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+      pad.connect(pg); pg.connect(audio.destination);
+      pad.start(now); pad.stop(now + 0.7);
+    }
+    index++;
+  };
+  tick();
+  state.finaleMusicTimer = window.setInterval(tick, 430);
+}
+
 function showFinale() {
   state.mode = "finish";
   $("hud").hidden = true;
   setOverlay("finish");
   state.finaleStartedAt = performance.now();
   state.finaleFrame = 0;
+  playFinaleTheme();
   requestAnimationFrame(drawFinaleAnimation);
 }
 
@@ -1095,18 +1111,19 @@ function drawFinaleScene(elapsed = 6500) {
 /* -------------------- Audio -------------------- */
 
 function startBackgroundMusic() {
-  if (!state.musicOn) return;
+  if (!state.musicOn || state.musicTimer) return;
   const audio = audioContext();
   if (!audio) return;
-  if (state.musicTimer) return;
 
-  // Original, gentle 8-bit love-theme: a warm arpeggio with a simple melody.
-  // No external audio file or network request is required.
-  const melody = [659, 784, 880, 784, 659, 587, 659, 0,
-                  523, 659, 784, 659, 587, 523, 587, 0,
-                  659, 784, 988, 880, 784, 659, 587, 0,
-                  523, 587, 659, 784, 659, 587, 523, 0];
-  const bass = [131, 131, 147, 147, 110, 110, 131, 131];
+  // Original mellow 8-bit theme with a changing melody and soft chord pulses.
+  const melody = [
+    659,0,784,880,0,784,659,587, 659,0,523,587,659,0,587,523,
+    587,0,659,784,0,880,784,659, 587,0,523,587,0,523,494,0,
+    659,784,0,988,880,0,784,659, 587,659,0,784,659,587,0,523
+  ];
+  const chords = [
+    [131,165,196], [110,139,165], [98,123,147], [117,147,175]
+  ];
   state.musicStep = 0;
 
   const note = (frequency, duration, volume, wave = "triangle") => {
@@ -1117,7 +1134,7 @@ function startBackgroundMusic() {
     osc.type = wave;
     osc.frequency.setValueAtTime(frequency, now);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.035);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.045);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(gain);
     gain.connect(audio.destination);
@@ -1128,16 +1145,23 @@ function startBackgroundMusic() {
   const tick = () => {
     if (!state.musicOn) return;
     const step = state.musicStep % melody.length;
-    note(melody[step], 0.19, 0.012, "triangle");
-    if (step % 4 === 0) note(bass[Math.floor(step / 4) % bass.length], 0.48, 0.009, "sine");
-    if (step % 8 === 0) note(melody[step] / 2, 0.42, 0.004, "sine");
+    note(melody[step], 0.24, step % 8 === 0 ? 0.010 : 0.008, "triangle");
+    if (step % 8 === 0) {
+      const chord = chords[Math.floor(step / 8) % chords.length];
+      chord.forEach((f, n) => note(f, 0.72, n === 0 ? 0.006 : 0.0035, "sine"));
+    }
+    if (step % 4 === 2) note(melody[step] * 2, 0.09, 0.0025, "sine");
     state.musicStep++;
   };
   tick();
-  state.musicTimer = window.setInterval(tick, 220);
+  state.musicTimer = window.setInterval(tick, 245);
 }
 
 function stopBackgroundMusic() {
+  if (state.finaleMusicTimer) {
+    window.clearInterval(state.finaleMusicTimer);
+    state.finaleMusicTimer = null;
+  }
   if (state.musicTimer) {
     window.clearInterval(state.musicTimer);
     state.musicTimer = null;
@@ -1187,8 +1211,10 @@ function playJumpSound() {
 }
 
 function playHeartSound() {
-  beep(990, 0.08, 0.015, "sine");
-  window.setTimeout(() => beep(1320, 0.1, 0.012, "sine"), 55);
+  if (!state.musicOn) return;
+  beep(880, 0.09, 0.012, "sine");
+  window.setTimeout(() => beep(1175, 0.12, 0.014, "sine"), 65);
+  window.setTimeout(() => beep(1568, 0.16, 0.008, "triangle"), 125);
 }
 
 /* -------------------- Pause, restart and frame loop -------------------- */
@@ -1292,8 +1318,10 @@ bindJumpButton();
 $("sound").addEventListener("click", () => {
   state.musicOn = !state.musicOn;
   $("sound").textContent = "♫ Music: " + (state.musicOn ? "on" : "off");
-  if (state.musicOn) startBackgroundMusic();
-  else stopBackgroundMusic();
+  if (state.musicOn) {
+    if (state.mode === "finish") playFinaleTheme();
+    else startBackgroundMusic();
+  } else stopBackgroundMusic();
 });
 
 document.addEventListener("keydown", onKeyDown);

@@ -56,3 +56,5 @@ button{font:inherit;font-weight:900;border:0;cursor:pointer;user-select:none;-we
 #between { display: none !important; }
 #finish { backdrop-filter: blur(1.5px); }
 #finish #again { border-radius: 999px; }
+
+/* V14: clean, instantaneous country joins; no crossfade overlay. */

@@ -919,32 +919,157 @@ function showFinale() {
   state.mode = "finish";
   $("hud").hidden = true;
   setOverlay("finish");
-  drawFinaleScene();
+  state.finaleStartedAt = performance.now();
+  state.finaleFrame = 0;
+  requestAnimationFrame(drawFinaleAnimation);
 }
 
-function drawFinaleScene() {
+function drawFinaleAnimation(timestamp) {
+  if (state.mode !== "finish") return;
+  const elapsed = timestamp - state.finaleStartedAt;
+  drawFinaleScene(elapsed);
+  // Keep the little reunion alive gently; after the hug settles, hold the
+  // final pose with occasional floating hearts.
+  if (elapsed < 5200) requestAnimationFrame(drawFinaleAnimation);
+}
+
+function drawFinaleScene(elapsed = 5200) {
+  const t = Math.min(1, elapsed / 1800);
+  const hugT = Math.max(0, Math.min(1, (elapsed - 1800) / 700));
+  const settled = Math.max(0, elapsed - 2500);
+
   const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-  gradient.addColorStop(0, "#7ac8eb");
-  gradient.addColorStop(1, "#eaf2d5");
+  gradient.addColorStop(0, "#72bfe9");
+  gradient.addColorStop(0.72, "#d9f0e6");
+  gradient.addColorStop(1, "#f8e7d7");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.fillStyle = "#6ca75b";
+
+  // Warm evening sun and soft clouds.
+  ctx.fillStyle = "rgba(255,244,205,.7)";
+  ctx.beginPath(); ctx.arc(830, 90, 42, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.65)";
+  for (const [x,y,r] of [[150,95,24],[185,88,30],[220,98,22],[690,145,18],[718,139,24]]) {
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+  }
+
+  // German countryside park with a cobblestone path.
+  ctx.fillStyle = "#7fb86d";
   ctx.fillRect(0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y);
-  ctx.fillStyle = "#eee";
-  ctx.fillRect(478, 165, 7, 280);
-  ctx.fillStyle = "#151515";
-  ctx.fillRect(485, 170, 120, 27);
-  ctx.fillStyle = "#d52c32";
-  ctx.fillRect(485, 197, 120, 27);
-  ctx.fillStyle = "#f2ca42";
-  ctx.fillRect(485, 224, 120, 27);
+  ctx.fillStyle = "#b7d69a";
+  ctx.fillRect(0, GROUND_Y, WIDTH, 12);
+  ctx.fillStyle = "#c6ad8b";
+  ctx.beginPath();
+  ctx.moveTo(300, HEIGHT); ctx.lineTo(410, GROUND_Y+12);
+  ctx.lineTo(610, GROUND_Y+12); ctx.lineTo(730, HEIGHT); ctx.fill();
+
+  // Distant Berlin skyline and Brandenburg Gate.
+  ctx.fillStyle = "#a6b8a4";
+  for (let i=0;i<12;i++) {
+    const x=35+i*82, h=45+(i%4)*17;
+    ctx.fillRect(x, GROUND_Y-h, 42, h);
+    ctx.fillStyle="#dce6d5";
+    for(let yy=GROUND_Y-h+9;yy<GROUND_Y-6;yy+=13) ctx.fillRect(x+8,yy,5,5);
+    ctx.fillStyle="#a6b8a4";
+  }
+  ctx.fillStyle = "#e5d2ae";
+  ctx.fillRect(750, 270, 110, 173);
+  ctx.fillRect(740, 258, 130, 15);
+  for (let x=762;x<850;x+=25) {
+    ctx.fillStyle="#9b896f"; ctx.fillRect(x,290,10,153);
+  }
+  ctx.fillStyle="#c2ad88"; ctx.fillRect(730,250,150,10);
+  ctx.fillStyle="#566d5a"; ctx.fillRect(795,230,18,20);
+  ctx.fillStyle="#252525"; ctx.fillRect(795,235,44,9);
+  ctx.fillStyle="#d52c32"; ctx.fillRect(795,244,44,9);
+  ctx.fillStyle="#f2ca42"; ctx.fillRect(795,253,44,9);
+
+  // German flag at the reunion point.
+  ctx.fillStyle="#eee"; ctx.fillRect(490,150,6,295);
+  ctx.fillStyle="#171717"; ctx.fillRect(496,160,105,23);
+  ctx.fillStyle="#d52c32"; ctx.fillRect(496,183,105,23);
+  ctx.fillStyle="#f2ca42"; ctx.fillRect(496,206,105,23);
+
+  // A few flowers along the path.
+  for(let i=0;i<28;i++){
+    const x=(i*73+21)%WIDTH, y=GROUND_Y+20+(i%3)*22;
+    ctx.fillStyle="#3f8c4e"; ctx.fillRect(x,y,2,9);
+    ctx.fillStyle=i%2?"#fff0f5":"#ffd86b";
+    ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();
+  }
 
   const mariana = loadImage("mariana");
   const arman = loadImage("arman");
-  if (mariana) ctx.drawImage(mariana, 365, GROUND_Y - 130, 70, 130);
-  if (arman) ctx.drawImage(arman, 525, GROUND_Y - 130, 70, 130);
-  ctx.font = "42px serif";
-  ctx.fillText("❤️", 455, 300);
+  // The first traveller is already waiting by the German flag. The second
+  // traveller walks in from the opposite side, then they share a tiny hug.
+  const approach = 1 - Math.pow(1-t, 2);
+  const center = 490;
+  const waitingIsMariana = state.first === "mariana";
+  const waitingImage = waitingIsMariana ? mariana : arman;
+  const arrivingImage = waitingIsMariana ? arman : mariana;
+  const waitingX = waitingIsMariana ? center-88 : center+25;
+  const arrivalStartX = waitingIsMariana ? 690 : 190;
+  const arrivalEndX = waitingIsMariana ? center+5 : center-78;
+  const arrivingX = arrivalStartX + (arrivalEndX-arrivalStartX)*approach;
+  const bob = elapsed < 1800 ? Math.abs(Math.sin(elapsed/110))*3 : 0;
+  const squeeze = Math.sin(Math.PI*hugT);
+
+  if (waitingImage) {
+    ctx.save();
+    ctx.translate(waitingX+34, GROUND_Y-bob);
+    ctx.drawImage(waitingImage,-34,-130,68,130);
+    ctx.restore();
+  }
+  if (arrivingImage) {
+    ctx.save();
+    ctx.translate(arrivingX+34, GROUND_Y-bob);
+    ctx.rotate((waitingIsMariana ? -1 : 1) * hugT * 0.12);
+    ctx.drawImage(arrivingImage,-34,-130,68,130);
+    ctx.restore();
+  }
+
+  // A small pair of curved arms closes the embrace.
+  if (elapsed > 1800) {
+    ctx.strokeStyle="#f0c69d"; ctx.lineWidth=8; ctx.lineCap="round";
+    ctx.beginPath();
+    if (waitingIsMariana) {
+      ctx.moveTo(waitingX+53,GROUND_Y-77);
+      ctx.quadraticCurveTo(center-2,GROUND_Y-105-squeeze*9,center+12,GROUND_Y-76);
+      ctx.moveTo(arrivingX+12,GROUND_Y-76);
+      ctx.quadraticCurveTo(center+8,GROUND_Y-103-squeeze*9,center-5,GROUND_Y-77);
+    } else {
+      ctx.moveTo(waitingX+7,GROUND_Y-77);
+      ctx.quadraticCurveTo(center+8,GROUND_Y-105-squeeze*9,center-10,GROUND_Y-76);
+      ctx.moveTo(arrivingX+54,GROUND_Y-76);
+      ctx.quadraticCurveTo(center-7,GROUND_Y-103-squeeze*9,center+5,GROUND_Y-77);
+    }
+    ctx.stroke();
+  }
+
+  // Floating hearts rise gently after they meet.
+  if (elapsed > 1750) {
+    for(let i=0;i<7;i++){
+      const phase=(settled/600+i*0.9)%(Math.PI*2);
+      const x=center+Math.sin(phase)*((i%3)*13+18);
+      const y=GROUND_Y-150-((settled/28+i*31)%90);
+      ctx.font=`${18+(i%3)*5}px serif`;
+      ctx.globalAlpha=0.55+0.35*Math.sin(phase);
+      ctx.fillText("♥",x,y);
+    }
+    ctx.globalAlpha=1;
+  }
+
+  ctx.textAlign="center";
+  ctx.fillStyle="#fff";
+  ctx.font="bold 29px system-ui";
+  ctx.shadowColor="rgba(35,55,70,.45)";
+  ctx.shadowBlur=5;
+  ctx.fillText("HOME AT LAST ❤️", WIDTH/2, 76);
+  ctx.shadowBlur=0;
+  ctx.font="16px system-ui";
+  ctx.fillStyle="#304b42";
+  ctx.fillText(elapsed<1800?"Two journeys. One destination.":"A little hug. A happy ending.",WIDTH/2,104);
+  ctx.textAlign="left";
 }
 
 /* -------------------- Audio -------------------- */

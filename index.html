@@ -36,6 +36,7 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
 const sprites={mariana:new Image(),arman:new Image()};
 sprites.mariana.src='mariana.png';sprites.arman.src='arman.png';
+const backdrops={london:new Image(),paris:new Image(),germany:new Image(),ukraine:new Image(),poland:new Image()};for(const name of Object.keys(backdrops))backdrops[name].src=name+'.png';
 const routes={
  mariana:[
   {name:'UKRAINE 🇺🇦',kind:'ukraine',sky1:'#59b8ed',sky2:'#e5f7ff',hill:'#75ad65'},
@@ -88,38 +89,14 @@ function completeRoute(){
 function drawCloud(x,y){ctx.fillStyle='#ffffffb9';ctx.fillRect(x,y+12,74,17);ctx.fillRect(x+16,y,40,18);ctx.fillRect(x+52,y+8,31,18);}
 function drawTree(x,y){ctx.fillStyle='#80543a';ctx.fillRect(x+22,y+38,12,48);ctx.fillStyle='#3e8a50';ctx.fillRect(x+2,y+12,52,38);ctx.fillRect(x-7,y+26,70,25);ctx.fillStyle='#65a95b';ctx.fillRect(x+10,y+5,38,24);}
 function drawBackground(){
- const region=routes[active][routeIndex()],g=ctx.createLinearGradient(0,0,0,GROUND);g.addColorStop(0,region.sky1);g.addColorStop(1,region.sky2);ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
- for(let i=0;i<6;i++){let x=((i*230-camera*.18)%1250+1250)%1250-100;drawCloud(x,65+(i%3)*29);}
- // Distant rolling hills
- ctx.fillStyle=region.hill;for(let i=0;i<7;i++){let x=((i*210-camera*.25)%1300+1300)%1300-100;ctx.beginPath();ctx.arc(x,370,110,Math.PI,0);ctx.fill();}
- // Region-specific landmarks, repeated with parallax.
- for(let i=0;i<8;i++){
-  let x=((i*210-camera*.48)%1500+1500)%1500-100,kind=region.kind;
-  if(kind==='ukraine'){
-   // golden sunflower field
-   ctx.fillStyle='#4d8b45';ctx.fillRect(x+22,315,5,91);ctx.fillRect(x+57,326,5,80);
-   for(let yy of [315,330])for(let xx of [x+22,x+57]){ctx.fillStyle='#e8c23d';ctx.beginPath();ctx.arc(xx+2,yy,12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#513c26';ctx.beginPath();ctx.arc(xx+2,yy,5,0,Math.PI*2);ctx.fill();}
-   ctx.fillStyle='#d8b66b';ctx.fillRect(x-12,390,112,15);
-  }else if(kind==='poland'){
-   ctx.fillStyle='#f2dfc9';ctx.fillRect(x,300,92,94);ctx.fillStyle='#ad554b';ctx.beginPath();ctx.moveTo(x-8,300);ctx.lineTo(x+46,255);ctx.lineTo(x+100,300);ctx.fill();
-   ctx.fillStyle='#e7bd73';ctx.fillRect(x+14,329,20,28);ctx.fillRect(x+58,329,20,28);ctx.fillStyle='#855a43';ctx.fillRect(x+39,347,17,47);
-  }else if(kind==='england'){
-   ctx.fillStyle='#e7dfc9';ctx.fillRect(x,293,94,102);ctx.fillStyle='#6b6966';ctx.beginPath();ctx.moveTo(x-9,293);ctx.lineTo(x+47,250);ctx.lineTo(x+103,293);ctx.fill();
-   ctx.fillStyle='#a7c4b7';ctx.fillRect(x+13,321,22,27);ctx.fillRect(x+59,321,22,27);ctx.fillStyle='#78583e';ctx.fillRect(x+39,348,18,47);
-  }else if(kind==='france'){
-   // Eiffel-like iron tower silhouette and Paris rooftops
-   ctx.fillStyle='#b97859';ctx.fillRect(x+3,328,95,65);ctx.fillStyle='#77645a';ctx.beginPath();ctx.moveTo(x+48,248);ctx.lineTo(x+18,394);ctx.lineTo(x+78,394);ctx.closePath();ctx.fill();ctx.fillRect(x+22,315,52,7);ctx.fillRect(x+30,285,36,6);
-  }else{
-   // German half-timber houses and a distant castle
-   ctx.fillStyle='#e8d9b7';ctx.fillRect(x,300,94,95);ctx.fillStyle='#59483e';ctx.beginPath();ctx.moveTo(x-8,300);ctx.lineTo(x+47,254);ctx.lineTo(x+102,300);ctx.fill();
-   ctx.fillStyle='#5a4638';ctx.fillRect(x+15,320,6,65);ctx.fillRect(x+44,310,6,85);ctx.fillRect(x+72,320,6,65);ctx.fillRect(x+9,339,78,5);
-   if(i===5){ctx.fillStyle='#d9d0b8';ctx.fillRect(x+125,260,76,135);ctx.fillRect(x+117,245,18,40);ctx.fillRect(x+188,245,18,40);ctx.fillStyle='#68594c';ctx.fillRect(x+147,300,30,95);}
-  }
- }
- // Foreground grass and dirt tile texture
+ const idx=routeIndex(),region=routes[active][idx],img=backdrops[region.kind];
+ ctx.fillStyle='#86ccec';ctx.fillRect(0,0,960,540);
+ const regionStart=idx*SEG-camera;
+ if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,img.naturalWidth,img.naturalHeight,regionStart,0,SEG,540);
+ else{const g=ctx.createLinearGradient(0,0,0,540);g.addColorStop(0,region.sky1);g.addColorStop(1,region.sky2);ctx.fillStyle=g;ctx.fillRect(0,0,960,540);}
+ if(idx>0){const prev=routes[active][idx-1],im=backdrops[prev.kind];if(im.complete&&im.naturalWidth)ctx.drawImage(im,0,0,im.naturalWidth,im.naturalHeight,idx*SEG-SEG-camera,0,SEG,540);}
+ if(idx<2){const next=routes[active][idx+1],im=backdrops[next.kind];if(im.complete&&im.naturalWidth)ctx.drawImage(im,0,0,im.naturalWidth,im.naturalHeight,(idx+1)*SEG-camera,0,SEG,540);}
  ctx.fillStyle='#4f994c';ctx.fillRect(0,GROUND,960,102);ctx.fillStyle='#9bd36a';ctx.fillRect(0,GROUND,960,9);
- ctx.fillStyle='#95633f';ctx.fillRect(0,GROUND+18,960,84);
- for(let i=0;i<100;i++){let x=(i*17-camera%17);ctx.fillStyle=i%2?'#5aa34c':'#b17a4d';ctx.fillRect(x,GROUND+25+(i%4)*16,9,5);}
 }
 function drawBlock(p){
  const x=p.x-camera;if(x<-120||x>1020)return;
@@ -145,7 +122,7 @@ function physics(dt){
  player.vy=Math.min(player.vy+0.52*dt,13);player.y+=player.vy*dt;player.onGround=false;
  // Ground, raised platforms and blocks are solid from above.
  if(player.y+player.h>=GROUND&&oldBottom<=GROUND+14){player.y=GROUND-player.h;player.vy=0;player.onGround=true;}
- for(const p of [...blocks,...platforms]){
+ for(const p of platforms){
   if(player.vy>=0&&player.x+player.w>p.x&&player.x<p.x+p.w&&oldBottom<=p.y+13&&player.y+player.h>=p.y){player.y=p.y-player.h;player.vy=0;player.onGround=true;}
  }
  if(player.y>620)resetPlayer();

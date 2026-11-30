@@ -47,14 +47,14 @@ for (const [key, src] of Object.entries(imageFiles)) {
 
 const ROUTES = {
   mariana: [
-    { name: "UKRAINE 🇺🇦", key: "ukraine_v7", label: "Ukraine" },
-    { name: "POLAND 🇵🇱", key: "poland_v11", label: "Poland" },
-    { name: "GERMANY 🇩🇪", key: "germany_v11", label: "Germany" }
+    { name: "УКРАИНА 🇺🇦", key: "ukraine_v7", label: "Украина" },
+    { name: "ПОЛЬША 🇵🇱", key: "poland_v11", label: "Польша" },
+    { name: "ГЕРМАНИЯ 🇩🇪", key: "germany_v11", label: "Германия" }
   ],
   arman: [
-    { name: "ENGLAND 🇬🇧", key: "london", label: "London, England" },
-    { name: "FRANCE 🇫🇷", key: "paris", label: "Paris, France" },
-    { name: "GERMANY 🇩🇪", key: "germany_v11", label: "Germany" }
+    { name: "АНГЛИЯ 🇬🇧", key: "london", label: "Лондон, Англия" },
+    { name: "ФРАНЦИЯ 🇫🇷", key: "paris", label: "Париж, Франция" },
+    { name: "ГЕРМАНИЯ 🇩🇪", key: "germany_v11", label: "Германия" }
   ]
 };
 
@@ -124,6 +124,7 @@ function startRoute() {
   state.touch.left = false;
   state.touch.right = false;
   state.levelTime = 0;
+  stopBackgroundMusic();
   state.player = {
     x: 92,
     y: GROUND_Y - PLAYER_H,
@@ -140,7 +141,7 @@ function startRoute() {
 
   buildLevel();
   $("hud").hidden = false;
-  $("heroName").textContent = state.active.toUpperCase();
+  $("heroName").textContent = state.active === "mariana" ? "МАРЬЯНА" : "АРМАН";
   setOverlay(null);
   updateHud();
   startBackgroundMusic();
@@ -283,6 +284,14 @@ function bindJumpButton() {
 }
 
 function jump() {
+  if (state.mode === "finish") {
+    if (!state.finaleJumpVelocity || state.finaleOnGround) {
+      state.finaleJumpVelocity = -12.5;
+      state.finaleOnGround = false;
+      playJumpSound();
+    }
+    return;
+  }
   if (state.mode !== "playing" || !state.player) return;
   const player = state.player;
   if (player.grounded) {
@@ -607,7 +616,7 @@ function drawPits() {
     ctx.fillRect(x + 5, GROUND_Y + 4, pit.w - 10, 5);
     ctx.fillStyle = "#f0d18b";
     ctx.font = "bold 12px system-ui";
-    ctx.fillText("JUMP!", x + pit.w / 2 - 19, GROUND_Y + 48);
+    ctx.fillText("ПРЫЖОК!", x + pit.w / 2 - 19, GROUND_Y + 48);
   }
 }
 
@@ -879,11 +888,11 @@ function completeRoute() {
   state.completed.push(state.active);
   $("hud").hidden = true;
 
-  const name = state.active === "mariana" ? "Mariana" : "Arman";
-  $("betweenTitle").textContent = name + " reached Germany! ❤️";
+  const name = state.active === "mariana" ? "Марьяна" : "Арман";
+  $("betweenTitle").textContent = name + " добралась до Германии! ❤️";
   $("betweenText").textContent = state.completed.length === 1
-    ? "The next journey is beginning automatically… ❤️"
-    : "Both journeys are complete. Your reunion is starting… ❤️";
+    ? "Сейчас автоматически начнётся второе путешествие… ❤️"
+    : "Оба путешествия завершены. Встречаемся! ❤️";
 
   setOverlay(null);
   state.transitionTimer = 0;
@@ -954,8 +963,13 @@ function showFinale() {
   state.mode = "finish";
   $("hud").hidden = true;
   setOverlay("finish");
+  $("finishTitle").textContent = "Наконец-то вместе! ❤️";
+  $("finishText").textContent = "Нажмите ПРОБЕЛ или кнопку «ПРЫЖОК», чтобы прыгать вместе.";
+  $("again").textContent = "Сыграть ещё раз";
   state.finaleStartedAt = performance.now();
-  state.finaleFrame = 0;
+  state.finaleJumpVelocity = 0;
+  state.finaleJumpOffset = 0;
+  state.finaleOnGround = true;
   playFinaleTheme();
   requestAnimationFrame(drawFinaleAnimation);
 }
@@ -964,9 +978,17 @@ function drawFinaleAnimation(timestamp) {
   if (state.mode !== "finish") return;
   const elapsed = timestamp - state.finaleStartedAt;
   drawFinaleScene(elapsed);
-  // Keep the little reunion alive gently; after the hug settles, hold the
-  // final pose with occasional floating hearts.
-  if (elapsed < 6500) requestAnimationFrame(drawFinaleAnimation);
+  // Третий уровень: пара остаётся связанной и прыгает одновременно.
+  if (state.finaleJumpVelocity || !state.finaleOnGround) {
+    state.finaleJumpVelocity += 0.58;
+    state.finaleJumpOffset += state.finaleJumpVelocity;
+    if (state.finaleJumpOffset >= 0) {
+      state.finaleJumpOffset = 0;
+      state.finaleJumpVelocity = 0;
+      state.finaleOnGround = true;
+    }
+  }
+  requestAnimationFrame(drawFinaleAnimation);
 }
 
 function drawFinaleScene(elapsed = 6500) {
@@ -1036,50 +1058,47 @@ function drawFinaleScene(elapsed = 6500) {
 
   const mariana = loadImage("mariana");
   const arman = loadImage("arman");
-  // The first traveller is already waiting by the German flag. The second
-  // traveller walks in from the opposite side, then they share a tiny hug.
+  // Оба героя одновременно подходят навстречу друг другу с разных сторон.
   const approach = 1 - Math.pow(1-t, 2);
   const center = 490;
-  const waitingIsMariana = state.first === "mariana";
-  const waitingImage = waitingIsMariana ? mariana : arman;
-  const arrivingImage = waitingIsMariana ? arman : mariana;
-  const waitingX = waitingIsMariana ? center-88 : center+25;
-  const arrivalStartX = waitingIsMariana ? 690 : 190;
-  const arrivalEndX = waitingIsMariana ? center+5 : center-78;
-  const arrivingX = arrivalStartX + (arrivalEndX-arrivalStartX)*approach;
-  const bob = elapsed < 1800 ? Math.abs(Math.sin(elapsed/110))*3 : 0;
-  const squeeze = Math.sin(Math.PI*hugT);
+  const jumpY = state.finaleJumpOffset || 0;
+  const bob = elapsed < 2300 ? Math.abs(Math.sin(elapsed/105))*3 : 0;
+  const marianaX = 350 + (center-78-350)*approach;
+  const armanX = 610 + (center+12-610)*approach;
 
-  if (waitingImage) {
+  if (mariana) {
     ctx.save();
-    ctx.translate(waitingX+34, GROUND_Y-bob);
-    ctx.drawImage(waitingImage,-34,-130,68,130);
+    ctx.translate(marianaX+34, GROUND_Y-bob+jumpY);
+    ctx.drawImage(mariana,-34,-130,68,130);
     ctx.restore();
   }
-  if (arrivingImage) {
+  if (arman) {
     ctx.save();
-    ctx.translate(arrivingX+34, GROUND_Y-bob);
-    ctx.rotate((waitingIsMariana ? -1 : 1) * hugT * 0.12);
-    ctx.drawImage(arrivingImage,-34,-130,68,130);
+    ctx.translate(armanX+34, GROUND_Y-bob+jumpY);
+    ctx.drawImage(arman,-34,-130,68,130);
     ctx.restore();
   }
-
-  // A small pair of curved arms closes the embrace.
-  if (elapsed > 2200) {
+  // Связанные руки — они остаются рядом и подпрыгивают как одна команда.
+  if (elapsed > 1900) {
     ctx.strokeStyle="#f0c69d"; ctx.lineWidth=8; ctx.lineCap="round";
     ctx.beginPath();
-    if (waitingIsMariana) {
-      ctx.moveTo(waitingX+53,GROUND_Y-77);
-      ctx.quadraticCurveTo(center-2,GROUND_Y-105-squeeze*9,center+12,GROUND_Y-76);
-      ctx.moveTo(arrivingX+12,GROUND_Y-76);
-      ctx.quadraticCurveTo(center+8,GROUND_Y-103-squeeze*9,center-5,GROUND_Y-77);
-    } else {
-      ctx.moveTo(waitingX+7,GROUND_Y-77);
-      ctx.quadraticCurveTo(center+8,GROUND_Y-105-squeeze*9,center-10,GROUND_Y-76);
-      ctx.moveTo(arrivingX+54,GROUND_Y-76);
-      ctx.quadraticCurveTo(center-7,GROUND_Y-103-squeeze*9,center+5,GROUND_Y-77);
-    }
+    ctx.moveTo(marianaX+53,GROUND_Y-76+jumpY);
+    ctx.quadraticCurveTo(center,GROUND_Y-91+jumpY,armanX+12,GROUND_Y-76+jumpY);
     ctx.stroke();
+  }
+  // Большое сердце над парой.
+  if (elapsed > 1900) {
+    const pulse = 1 + Math.sin(elapsed/230)*0.09;
+    ctx.save();
+    ctx.translate(center, GROUND_Y-190+jumpY);
+    ctx.scale(pulse,pulse);
+    ctx.textAlign="center";
+    ctx.font="bold 62px serif";
+    ctx.fillStyle="#ff477e";
+    ctx.shadowColor="rgba(255,55,115,.35)";
+    ctx.shadowBlur=16;
+    ctx.fillText("♥",0,0);
+    ctx.restore();
   }
 
   // Floating hearts rise gently after they meet.
@@ -1100,11 +1119,11 @@ function drawFinaleScene(elapsed = 6500) {
   ctx.font="bold 29px system-ui";
   ctx.shadowColor="rgba(35,55,70,.45)";
   ctx.shadowBlur=5;
-  ctx.fillText("HOME AT LAST ❤️", WIDTH/2, 76);
+  ctx.fillText("ВМЕСТЕ ДОМА ❤️", WIDTH/2, 76);
   ctx.shadowBlur=0;
   ctx.font="16px system-ui";
   ctx.fillStyle="#304b42";
-  ctx.fillText(elapsed<2200?"Two journeys. One destination.":"Together at last. ❤️",WIDTH/2,104);
+  ctx.fillText(elapsed<2200?"Две дороги. Одна встреча.":"Теперь мы вместе. ❤️",WIDTH/2,104);
   ctx.textAlign="left";
 }
 
@@ -1115,15 +1134,24 @@ function startBackgroundMusic() {
   const audio = audioContext();
   if (!audio) return;
 
-  // Original mellow 8-bit theme with a changing melody and soft chord pulses.
-  const melody = [
-    659,0,784,880,0,784,659,587, 659,0,523,587,659,0,587,523,
-    587,0,659,784,0,880,784,659, 587,0,523,587,0,523,494,0,
-    659,784,0,988,880,0,784,659, 587,659,0,784,659,587,0,523
-  ];
-  const chords = [
-    [131,165,196], [110,139,165], [98,123,147], [117,147,175]
-  ];
+  // У Марианы — нежная высокая мелодия, у Армана — более ритмичная низкая.
+  const tracks = {
+    mariana: {
+      melody: [784,0,880,988,0,880,784,659, 698,0,784,880,988,0,880,784,
+        659,0,698,784,0,880,784,698, 587,0,659,698,784,0,659,587,
+        784,880,0,988,1047,0,988,880, 784,0,698,784,0,659,587,0],
+      chords: [[196,247,294],[175,220,262],[147,196,247],[165,220,262]],
+      tempo: 285
+    },
+    arman: {
+      melody: [392,392,0,523,392,0,587,523, 392,0,330,392,440,0,523,440,
+        349,349,0,440,349,0,523,440, 392,0,330,392,494,0,440,392,
+        523,0,587,659,0,587,523,440, 392,0,440,523,0,392,330,0],
+      chords: [[98,147,196],[110,165,220],[87,131,175],[98,147,196]],
+      tempo: 230
+    }
+  };
+  const track = tracks[state.active] || tracks.mariana;
   state.musicStep = 0;
 
   const note = (frequency, duration, volume, wave = "triangle") => {
@@ -1136,25 +1164,23 @@ function startBackgroundMusic() {
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(volume, now + 0.045);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(gain);
-    gain.connect(audio.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.03);
+    osc.connect(gain); gain.connect(audio.destination);
+    osc.start(now); osc.stop(now + duration + 0.03);
   };
 
   const tick = () => {
-    if (!state.musicOn) return;
-    const step = state.musicStep % melody.length;
-    note(melody[step], 0.24, step % 8 === 0 ? 0.010 : 0.008, "triangle");
+    if (!state.musicOn || state.mode !== "playing") return;
+    const step = state.musicStep % track.melody.length;
+    note(track.melody[step], 0.28, step % 8 === 0 ? 0.012 : 0.008, "triangle");
     if (step % 8 === 0) {
-      const chord = chords[Math.floor(step / 8) % chords.length];
-      chord.forEach((f, n) => note(f, 0.72, n === 0 ? 0.006 : 0.0035, "sine"));
+      const chord = track.chords[Math.floor(step / 8) % track.chords.length];
+      chord.forEach((f, n) => note(f, 0.82, n === 0 ? 0.006 : 0.0038, "sine"));
     }
-    if (step % 4 === 2) note(melody[step] * 2, 0.09, 0.0025, "sine");
+    if (step % 4 === 2 && track.melody[step]) note(track.melody[step] * 2, 0.1, 0.0025, "sine");
     state.musicStep++;
   };
   tick();
-  state.musicTimer = window.setInterval(tick, 245);
+  state.musicTimer = window.setInterval(tick, track.tempo);
 }
 
 function stopBackgroundMusic() {
@@ -1317,7 +1343,7 @@ bindJumpButton();
 
 $("sound").addEventListener("click", () => {
   state.musicOn = !state.musicOn;
-  $("sound").textContent = "♫ Music: " + (state.musicOn ? "on" : "off");
+  $("sound").textContent = "♫ Музыка: " + (state.musicOn ? "вкл." : "выкл.");
   if (state.musicOn) {
     if (state.mode === "finish") playFinaleTheme();
     else startBackgroundMusic();

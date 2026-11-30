@@ -32,8 +32,10 @@ const imageFiles = {
   london: "london_v8.png",
   paris: "paris_v9.png",
   germany_v9: "germany_v9.png",
+  germany_v11: "germany_v11.png",
   ukraine_v7: "ukraine_v7.png",
-  poland_v9: "poland_v9.png"
+  poland_v9: "poland_v9.png",
+  poland_v11: "poland_v11.png"
 };
 
 const images = {};
@@ -46,13 +48,13 @@ for (const [key, src] of Object.entries(imageFiles)) {
 const ROUTES = {
   mariana: [
     { name: "UKRAINE 🇺🇦", key: "ukraine_v7", label: "Ukraine" },
-    { name: "POLAND 🇵🇱", key: "poland_v9", label: "Poland" },
-    { name: "GERMANY 🇩🇪", key: "germany_v9", label: "Germany" }
+    { name: "POLAND 🇵🇱", key: "poland_v11", label: "Poland" },
+    { name: "GERMANY 🇩🇪", key: "germany_v11", label: "Germany" }
   ],
   arman: [
     { name: "ENGLAND 🇬🇧", key: "london", label: "London, England" },
     { name: "FRANCE 🇫🇷", key: "paris", label: "Paris, France" },
-    { name: "GERMANY 🇩🇪", key: "germany_v9", label: "Germany" }
+    { name: "GERMANY 🇩🇪", key: "germany_v11", label: "Germany" }
   ]
 };
 
@@ -521,14 +523,31 @@ function drawCountryBackground() {
     return;
   }
 
-  // Each country has its own full-width illustrated panorama.
-  // The artwork is scaled to the entire 2,800px country segment.
   const sceneWidth = REGION_LENGTH;
   const drawX = regionStart - state.cameraX;
-  ctx.drawImage(image, drawX, 0, sceneWidth, HEIGHT);
+  const fadeLength = 760;
 
-  // A second subtle distant layer gives the panorama a little depth.
-  ctx.globalAlpha = 0.16;
+  // Keep the previous country's scenery beneath the new panorama and
+  // gently dissolve between them as the player enters the next country.
+  if (regionNumber > 0 && offset >= 0 && offset < fadeLength) {
+    const previous = loadImage(currentRoute()[regionNumber - 1].key);
+    if (previous) {
+      const progress = Math.max(0, Math.min(1, offset / fadeLength));
+      const eased = progress * progress * (3 - 2 * progress);
+      ctx.globalAlpha = 1 - eased;
+      ctx.drawImage(previous, drawX, 0, sceneWidth, HEIGHT);
+      ctx.globalAlpha = eased;
+      ctx.drawImage(image, drawX, 0, sceneWidth, HEIGHT);
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.drawImage(image, drawX, 0, sceneWidth, HEIGHT);
+    }
+  } else {
+    ctx.drawImage(image, drawX, 0, sceneWidth, HEIGHT);
+  }
+
+  // Soft drifting highlights give the scene a little parallax life.
+  ctx.globalAlpha = 0.10;
   ctx.fillStyle = "#ffffff";
   for (let i = 0; i < 5; i++) {
     const x = (i * 260 - offset * 0.16) % WIDTH;
@@ -536,7 +555,6 @@ function drawCountryBackground() {
   }
   ctx.globalAlpha = 1;
 
-  // Fill a narrow seam at region boundaries with the same scene.
   if (offset > sceneWidth - WIDTH) {
     ctx.drawImage(image, drawX + sceneWidth, 0, sceneWidth, HEIGHT);
   }
@@ -888,8 +906,8 @@ function completeRoute() {
   const name = state.active === "mariana" ? "Mariana" : "Arman";
   $("betweenTitle").textContent = name + " reached Germany! ❤️";
   $("betweenText").textContent = state.completed.length === 1
-    ? "The first journey is complete. The other traveller is setting off now."
-    : "Both journeys are complete. It is time to meet by the German flag!";
+    ? "The next journey is beginning automatically… ❤️"
+    : "Both journeys are complete. Your reunion is starting… ❤️";
 
   setOverlay("between");
   state.transitionTimer = 0;
@@ -930,13 +948,13 @@ function drawFinaleAnimation(timestamp) {
   drawFinaleScene(elapsed);
   // Keep the little reunion alive gently; after the hug settles, hold the
   // final pose with occasional floating hearts.
-  if (elapsed < 5200) requestAnimationFrame(drawFinaleAnimation);
+  if (elapsed < 6500) requestAnimationFrame(drawFinaleAnimation);
 }
 
-function drawFinaleScene(elapsed = 5200) {
-  const t = Math.min(1, elapsed / 1800);
-  const hugT = Math.max(0, Math.min(1, (elapsed - 1800) / 700));
-  const settled = Math.max(0, elapsed - 2500);
+function drawFinaleScene(elapsed = 6500) {
+  const t = Math.min(1, elapsed / 2200);
+  const hugT = Math.max(0, Math.min(1, (elapsed - 2200) / 1700));
+  const settled = Math.max(0, elapsed - 3900);
 
   const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
   gradient.addColorStop(0, "#72bfe9");
@@ -1029,7 +1047,7 @@ function drawFinaleScene(elapsed = 5200) {
   }
 
   // A small pair of curved arms closes the embrace.
-  if (elapsed > 1800) {
+  if (elapsed > 2200) {
     ctx.strokeStyle="#f0c69d"; ctx.lineWidth=8; ctx.lineCap="round";
     ctx.beginPath();
     if (waitingIsMariana) {
@@ -1047,7 +1065,7 @@ function drawFinaleScene(elapsed = 5200) {
   }
 
   // Floating hearts rise gently after they meet.
-  if (elapsed > 1750) {
+  if (elapsed > 2200) {
     for(let i=0;i<7;i++){
       const phase=(settled/600+i*0.9)%(Math.PI*2);
       const x=center+Math.sin(phase)*((i%3)*13+18);
@@ -1068,7 +1086,7 @@ function drawFinaleScene(elapsed = 5200) {
   ctx.shadowBlur=0;
   ctx.font="16px system-ui";
   ctx.fillStyle="#304b42";
-  ctx.fillText(elapsed<1800?"Two journeys. One destination.":"A little hug. A happy ending.",WIDTH/2,104);
+  ctx.fillText(elapsed<2200?"Two journeys. One destination.":"Together at last. ❤️",WIDTH/2,104);
   ctx.textAlign="left";
 }
 

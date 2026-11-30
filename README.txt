@@ -1,27 +1,28 @@
-BUBOCHKA V10 — FINAL REUNION
+BUBOCHKA V11 — SMOOTH COUNTRY TRANSITIONS + AUTOMATIC REUNION
 
-Upload ALL files in this ZIP to the ROOT of the BUBOCHKE GitHub Pages repository, replacing matching files.
+Upload ALL files in this ZIP to the ROOT of the BUBOCHKE GitHub Pages repository, replacing files with matching names.
 
-V10 finale:
-- The character selected first is already waiting beside the German flag.
-- The second character walks in to meet them.
-- This works in either order:
-  * Start as Mariana → Mariana waits; Arman arrives.
-  * Start as Arman → Arman waits; Mariana arrives.
-- A short animated embrace plays, with a small pair of arms and floating hearts.
-- The finish scene holds after the animation.
-- JavaScript and CSS cache versions are updated to V10.
+V11:
+- New high-detail Warsaw panorama and Berlin panorama, with recognizable landmarks and richer scenery.
+- Soft eased crossfade between each country's panorama over the first 760 world pixels of a new region.
+- Country changes remain automatic as the player progresses.
+- Removed the need to press Continue between journeys; the second traveller starts automatically.
+- After the second journey, the finish scene starts automatically.
+- The reunion is now a clear 6.5-second animated scene: both characters walk together, embrace with moving arms, and floating hearts appear.
+- The finish overlay is transparent so it no longer hides the actual animation. The Play Again button appears after the animation.
+- V11 cache-busting references.
 
-Everything from V9 remains included: country panoramas, heart collectibles, Mariana jump-facing correction, and controls.
+Routes:
+Mariana: Ukraine → Poland → Germany.
+Arman: England/London → France/Paris → Germany.
 
-Installation:
-1. Unzip BUBOCHKA_V10_FINAL_REUNION.zip.
-2. Open the BUBOCHKE repository.
+Install:
+1. Unzip BUBOCHKA_V11_COMPLETE.zip.
+2. Open GitHub repository BUBOCHKE.
 3. Add file → Upload files.
-4. Upload all files from the unzipped folder, replacing existing ones.
+4. Upload all files from the ZIP contents and replace matching files.
 5. Commit changes to main.
-6. Wait for GitHub Pages to publish.
+6. Wait for GitHub Pages deployment.
 7. Open https://optimusgo123.github.io/BUBOCHKE/ and hard-refresh with Ctrl+Shift+R.
 
-MUSIC:
-You can add your own audio file in a later update. Upload an MP3, OGG or WAV that you have permission to use, and I can wire it into the game with looping playback and the existing Sound toggle. Keep the audio file beside index.html and include it in the repository upload.
+Keep all PNG files beside index.html in the repository root.

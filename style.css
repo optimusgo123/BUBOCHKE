@@ -26,3 +26,24 @@ button{font:inherit;font-weight:900;border:0;cursor:pointer;user-select:none;-we
 .restart{background:#ffffff17;color:#fff;border:1px solid #ffffff55;padding:10px 13px;border-radius:11px;font-weight:800;white-space:nowrap}.restart:active{transform:translateY(2px)}\n.sound{background:#ffffff17;color:white;border:1px solid #ffffff55;padding:10px 13px;border-radius:11px}
 .help{text-align:center;font-size:12px;opacity:.8;margin:9px 0}
 @media(max-width:560px){header p{display:none}.control{width:57px;height:50px}.restart{padding:9px 8px;font-size:12px}.sound{padding:9px 8px;font-size:12px}.help{font-size:10px}}
+
+
+/* V11: unobstructed automatic reunion scene */
+#between #continue { display: none; }
+#finish {
+  background: rgba(12, 22, 38, 0.06);
+  justify-content: flex-end;
+  padding-bottom: 18px;
+  pointer-events: none;
+}
+#finish h2, #finish p { display: none; }
+#finish #again {
+  pointer-events: auto;
+  opacity: 0;
+  animation: finaleButtonIn .55s ease 6.5s forwards;
+  box-shadow: 0 4px 18px rgba(0,0,0,.2);
+}
+@keyframes finaleButtonIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}

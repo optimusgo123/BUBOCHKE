@@ -1,46 +1,37 @@
-BUBOCHKA V7 — MARIANA ROUTE UPGRADE
+BUBOCHKA V8 — LONGER PLATFORMER UPDATE
 
-This update specifically upgrades Mariana's journey and fixes stale-image caching.
-Arman's route and character are retained from V6.
+This package updates the existing BUBOCHKE GitHub Pages game.
+Upload ALL files in this archive to the ROOT of the repository and replace files with matching names.
 
-UPLOAD ALL 12 FILES IN THIS ZIP TO THE ROOT OF YOUR GITHUB PAGES REPOSITORY.
-Choose to replace existing files when GitHub asks.
+V8 changes:
+- Real ground pits in every country section. The floor is removed over each gap; jump across or fall and respawn at the latest country checkpoint.
+- A visible Restart button resets the complete two-character journey from the originally selected traveller.
+- Mariana's left/right sprite orientation is corrected by reversing the facing transform.
+- More collectible hearts/coins and extra high floating platforms.
+- Added subtle animated ambient glints for more life in the scenery.
+- New detailed London panorama for Arman's England section.
+- Cache-busted style.css and game.js references so browsers fetch V8 rather than old cached code.
 
-Files:
-- index.html
-- style.css
-- game.js
-- mariana.png
-- mariana_jump_v7.png
-- arman.png
-- london.png
-- paris.png
-- germany.png
-- ukraine_v7.png
-- poland_v7.png
-- README.txt
-
-Mariana route:
-Ukraine → Poland → Germany.
-Ukraine now uses a detailed sunflower-field / Kyiv-inspired panorama.
-Poland uses a new Warsaw panorama with the Polish flag and recognizable skyline.
-Her character is slightly larger, has a dedicated jump pose extracted from the supplied sprite reference, and a more visible walk bob/lean animation.
-The movement, collision, camera and level systems are shared with Arman's route.
+Journey:
+- Mariana: Ukraine → Poland → Germany.
+- Arman: England/London → France/Paris → Germany.
+- Automatic hand-off between journeys and the shared final meeting.
 
 Controls:
 - Left / Right arrows or A / D: move.
 - Space / Up / W: jump.
-- Phone: hold arrow buttons and tap Jump.
+- Mobile: hold the left/right buttons; tap Jump.
+- Restart: restarts the whole journey.
 - Escape: pause.
 
 Installation:
-1. Unzip this archive.
-2. Open repository BUBOCHKE.
+1. Download and unzip BUBOCHKA_V8_COMPLETE.zip.
+2. Open your GitHub repository BUBOCHKE.
 3. Add file → Upload files.
-4. Select all 12 files from this folder.
+4. Select every file from this folder (including london_v8.png).
 5. Commit changes to main.
-6. Wait for GitHub Pages to publish.
-7. Open https://optimusgo123.github.io/BUBOCHKE/ and hard refresh with Ctrl+Shift+R.
+6. Wait for GitHub Pages to finish publishing.
+7. Open https://optimusgo123.github.io/BUBOCHKE/ and hard-refresh with Ctrl+Shift+R.
 
 Important:
-The updated Mariana route uses versioned image filenames (ukraine_v7.png, poland_v7.png, mariana_jump_v7.png) and game.js?v=7 to avoid the browser showing cached V6 images.
+Keep all image files beside index.html in the repository root. Do not upload the ZIP itself instead of its contents.

@@ -29,11 +29,11 @@ const imageFiles = {
   mariana: "mariana.png",
   marianaJump: "mariana_jump_v7.png",
   arman: "arman.png",
-  london: "london.png",
+  london: "london_v8.png",
   paris: "paris.png",
   germany: "germany.png",
-  ukraine: "ukraine.png",
-  poland: "poland.png"
+  ukraine_v7: "ukraine_v7.png",
+  poland_v7: "poland_v7.png"
 };
 
 const images = {};
@@ -72,6 +72,7 @@ const state = {
   player: null,
   solids: [],
   platforms: [],
+  pits: [],
   coins: [],
   particles: [],
   levelTime: 0,
@@ -121,7 +122,7 @@ function startRoute() {
   state.player = {
     x: 92,
     y: GROUND_Y - PLAYER_H,
-    w: character === "mariana" ? 54 : PLAYER_W,
+    w: state.active === "mariana" ? 54 : PLAYER_W,
     h: PLAYER_H,
     vx: 0,
     vy: 0,
@@ -147,6 +148,7 @@ function startRoute() {
 function buildLevel() {
   state.solids = [];
   state.platforms = [];
+  state.pits = [];
   state.coins = [];
   state.particles = [];
 
@@ -173,12 +175,23 @@ function buildLevel() {
       }
     }
 
+    // Real gaps in the ground: jump across these. They are spaced
+    // between obstacle clusters so the route remains fair.
+    for (const [offset, gapW] of [[1030, 118], [1980, 148]]) {
+      state.pits.push({ x: base + offset, w: gapW, depth: 118, region });
+    }
+
     // Decorative coin arcs and a few easy-to-reach platform trails.
-    for (let i = 0; i < 26; i++) {
-      const x = base + 210 + i * 98;
+    for (let i = 0; i < 30; i++) {
+      const x = base + 190 + i * 88;
       const y = GROUND_Y - 104 - (i % 4) * 24;
       state.coins.push({ x, y, collected: false, phase: i * 0.4 });
     }
+
+    // Optional high route: short floating ledges reward well-timed jumps.
+    addPlatform(base + 1540, GROUND_Y - 154, 92, 16);
+    addPlatform(base + 1660, GROUND_Y - 190, 92, 16);
+    addPlatform(base + 1780, GROUND_Y - 154, 92, 16);
 
     // One safe checkpoint per country section.
     state.solids.push({
@@ -326,8 +339,12 @@ function movePlayerVertically(player, dt) {
   player.y += player.vy * dt;
   player.grounded = false;
 
-  // Land on the ground.
-  if (player.y + player.h >= GROUND_Y && previousBottom <= GROUND_Y + 16) {
+  // The ground is absent over a pit, so the character must jump across.
+  const footCenter = player.x + player.w * 0.5;
+  const overPit = state.pits.some(pit =>
+    footCenter > pit.x + 3 && footCenter < pit.x + pit.w - 3
+  );
+  if (!overPit && player.y + player.h >= GROUND_Y && previousBottom <= GROUND_Y + 16) {
     player.y = GROUND_Y - player.h;
     player.vy = 0;
     player.grounded = true;
@@ -527,22 +544,76 @@ function drawCountryBackground() {
 
 /* -------------------- World and object drawing -------------------- */
 
-function drawGround() {
-  ctx.fillStyle = "#59a34d";
-  ctx.fillRect(0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y);
-  ctx.fillStyle = "#a6d96c";
-  ctx.fillRect(0, GROUND_Y, WIDTH, 9);
-  ctx.fillStyle = "#94613e";
-  ctx.fillRect(0, GROUND_Y + 16, WIDTH, HEIGHT - GROUND_Y - 16);
+function drawAmbientDetails(time) {
+  // Small parallax glints, drifting leaves and distant birds add life without
+  // introducing costly per-frame image filters.
+  ctx.save();
+  for (let i = 0; i < 9; i++) {
+    const x = ((i * 137 - state.cameraX * 0.22 + time * 0.012) % (WIDTH + 60) + WIDTH + 60) % (WIDTH + 60) - 30;
+    const y = 72 + (i * 47) % 205 + Math.sin(time * 0.0015 + i) * 5;
+    ctx.globalAlpha = 0.25 + (i % 3) * 0.12;
+    ctx.fillStyle = i % 2 ? "#fff5c4" : "#ffffff";
+    ctx.fillRect(x, y, 3, 3);
+  }
+  ctx.restore();
+}
 
-  const start = Math.floor(state.cameraX / TILE) * TILE;
-  for (let x = start; x < state.cameraX + WIDTH + TILE; x += TILE) {
-    const sx = x - state.cameraX;
+function drawGround() {
+  const left = state.cameraX;
+  const right = state.cameraX + WIDTH;
+  const visiblePits = state.pits
+    .filter(p => p.x + p.w > left && p.x < right)
+    .sort((a,b) => a.x - b.x);
+
+  let cursor = left;
+  for (const pit of visiblePits) {
+    const a = Math.max(cursor, pit.x);
+    const b = Math.min(right, pit.x + pit.w);
+    if (a > cursor) drawGroundSegment(cursor, a);
+    cursor = Math.max(cursor, b);
+  }
+  if (cursor < right) drawGroundSegment(cursor, right);
+}
+
+function drawGroundSegment(worldA, worldB) {
+  const x = worldA - state.cameraX;
+  const w = worldB - worldA;
+  ctx.fillStyle = "#59a34d";
+  ctx.fillRect(x, GROUND_Y, w, HEIGHT - GROUND_Y);
+  ctx.fillStyle = "#a6d96c";
+  ctx.fillRect(x, GROUND_Y, w, 9);
+  ctx.fillStyle = "#94613e";
+  ctx.fillRect(x, GROUND_Y + 16, w, HEIGHT - GROUND_Y - 16);
+
+  const start = Math.floor(worldA / TILE) * TILE;
+  for (let worldX = start; worldX < worldB; worldX += TILE) {
+    const sx = worldX - state.cameraX;
     ctx.fillStyle = "#b77a4c";
     ctx.fillRect(sx + 7, GROUND_Y + 28, 10, 6);
     ctx.fillRect(sx + 25, GROUND_Y + 55, 8, 6);
     ctx.fillStyle = "#5b9c4b";
     ctx.fillRect(sx + 18, GROUND_Y + 78, 9, 6);
+  }
+}
+
+function drawPits() {
+  for (const pit of state.pits) {
+    const x = Math.round(pit.x - state.cameraX);
+    if (x + pit.w < -20 || x > WIDTH + 20) continue;
+    ctx.fillStyle = "#182b35";
+    ctx.fillRect(x, GROUND_Y, pit.w, HEIGHT - GROUND_Y);
+    ctx.fillStyle = "#493b35";
+    ctx.fillRect(x, GROUND_Y + 8, pit.w, 12);
+    ctx.fillStyle = "#76513b";
+    for (let yy = GROUND_Y + 24; yy < HEIGHT; yy += 26) {
+      ctx.fillRect(x + 7, yy, 18, 7);
+      ctx.fillRect(x + pit.w - 26, yy + 10, 17, 6);
+    }
+    ctx.fillStyle = "#263b43";
+    ctx.fillRect(x + 5, GROUND_Y + 4, pit.w - 10, 5);
+    ctx.fillStyle = "#f0d18b";
+    ctx.font = "bold 12px system-ui";
+    ctx.fillText("JUMP!", x + pit.w / 2 - 19, GROUND_Y + 48);
   }
 }
 
@@ -659,7 +730,7 @@ function drawCharacter(time) {
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.translate(screenX + player.w / 2, player.y + player.h);
-  ctx.scale(player.facing * squashX, squashY);
+  ctx.scale((state.active === "mariana" ? -player.facing : player.facing) * squashX, squashY);
   ctx.rotate(lean);
   if (player.invulnerable > 0 && Math.floor(player.invulnerable / 5) % 2 === 0) {
     ctx.globalAlpha = 0.45;
@@ -926,7 +997,9 @@ function update(dt, time) {
 function render(time) {
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
   drawCountryBackground();
+  drawAmbientDetails(time);
   drawGround();
+  drawPits();
 
   for (const obstacle of state.solids) {
     if (!obstacle.sensor) drawBrick(obstacle);
@@ -971,6 +1044,22 @@ $("again").addEventListener("click", () => {
   renderMenuBackdrop();
 });
 $("resume").addEventListener("click", resumeGame);
+$("restart").addEventListener("click", () => {
+  if (state.active) {
+    state.active = state.first || state.active;
+    state.first = state.active;
+    state.completed = [];
+    state.score = 0;
+    startRoute();
+  } else {
+    state.mode = "menu";
+    state.player = null;
+    state.completed = [];
+    $("hud").hidden = true;
+    setOverlay("menu");
+    renderMenuBackdrop();
+  }
+});
 
 bindHoldButton("left", "left");
 bindHoldButton("right", "right");

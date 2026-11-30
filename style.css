@@ -50,3 +50,9 @@ button{font:inherit;font-weight:900;border:0;cursor:pointer;user-select:none;-we
 
 /* V12 soundtrack control stays visible and readable */
 #sound { min-width: 118px; }
+
+
+/* V13: smoother scene hand-offs and a softer, celebratory finale */
+#between { display: none !important; }
+#finish { backdrop-filter: blur(1.5px); }
+#finish #again { border-radius: 999px; }

@@ -70,6 +70,8 @@ const state = {
   musicOn: true,
   audio: null,
   songAudio: null,
+  musicTimer: null,
+  musicStep: 0,
   keys: { left: false, right: false },
   touch: { left: false, right: false },
   player: null,
@@ -516,49 +518,48 @@ function drawCountryBackground() {
   const regionNumber = regionIndex();
   const region = currentRegion();
   const image = loadImage(region.key);
-  const regionStart = regionNumber * REGION_LENGTH;
-  const offset = state.cameraX - regionStart;
-
+  const offset = state.player.x - regionNumber * REGION_LENGTH;
   if (!image) {
     drawFallbackSky(region);
     return;
   }
 
-  const sceneWidth = REGION_LENGTH;
-  const drawX = regionStart - state.cameraX;
-  const fadeLength = 760;
+  const sourceWidth = Math.min(WIDTH, image.naturalWidth);
+  const maxSourceX = Math.max(0, image.naturalWidth - sourceWidth);
+  const sourceX = Math.max(0, Math.min(maxSourceX, offset));
 
-  // Keep the previous country's scenery beneath the new panorama and
-  // gently dissolve between them as the player enters the next country.
-  if (regionNumber > 0 && offset >= 0 && offset < fadeLength) {
+  // At a border, blend the tail of the previous panorama into the head of
+  // the next panorama. Both images fill the canvas for the whole transition:
+  // no early flash of the next country and no blank/vanishing background.
+  const fadeLength = 900;
+  if (regionNumber > 0 && offset < fadeLength) {
     const previous = loadImage(currentRoute()[regionNumber - 1].key);
     if (previous) {
       const progress = Math.max(0, Math.min(1, offset / fadeLength));
       const eased = progress * progress * (3 - 2 * progress);
-      ctx.globalAlpha = 1 - eased;
-      ctx.drawImage(previous, drawX, 0, sceneWidth, HEIGHT);
+      const prevCrop = Math.max(0, previous.naturalWidth - sourceWidth - Math.floor(offset * 0.35));
+      ctx.drawImage(previous, prevCrop, 0, sourceWidth, image.naturalHeight,
+                    0, 0, WIDTH, HEIGHT);
       ctx.globalAlpha = eased;
-      ctx.drawImage(image, drawX, 0, sceneWidth, HEIGHT);
+      ctx.drawImage(image, sourceX, 0, sourceWidth, image.naturalHeight,
+                    0, 0, WIDTH, HEIGHT);
       ctx.globalAlpha = 1;
     } else {
-      ctx.drawImage(image, drawX, 0, sceneWidth, HEIGHT);
+      ctx.drawImage(image, sourceX, 0, sourceWidth, image.naturalHeight,
+                    0, 0, WIDTH, HEIGHT);
     }
   } else {
-    ctx.drawImage(image, drawX, 0, sceneWidth, HEIGHT);
+    ctx.drawImage(image, sourceX, 0, sourceWidth, image.naturalHeight,
+                  0, 0, WIDTH, HEIGHT);
   }
 
-  // Soft drifting highlights give the scene a little parallax life.
-  ctx.globalAlpha = 0.10;
-  ctx.fillStyle = "#ffffff";
-  for (let i = 0; i < 5; i++) {
-    const x = (i * 260 - offset * 0.16) % WIDTH;
-    ctx.fillRect(x, 28 + (i % 2) * 20, 62, 8);
-  }
-  ctx.globalAlpha = 1;
-
-  if (offset > sceneWidth - WIDTH) {
-    ctx.drawImage(image, drawX + sceneWidth, 0, sceneWidth, HEIGHT);
-  }
+  // Gentle atmospheric depth: distant drifting haze and sunlight flecks.
+  const haze = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+  haze.addColorStop(0, "rgba(255,255,255,.06)");
+  haze.addColorStop(.58, "rgba(255,255,255,0)");
+  haze.addColorStop(1, "rgba(255,231,194,.08)");
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
 /* -------------------- World and object drawing -------------------- */
@@ -910,7 +911,7 @@ function completeRoute() {
     ? "The next journey is beginning automatically… ❤️"
     : "Both journeys are complete. Your reunion is starting… ❤️";
 
-  setOverlay("between");
+  setOverlay(null);
   state.transitionTimer = 0;
   if (state.completed.length === 1) {
     // Earlier choice: automatic hand-off to the second traveller.
@@ -1095,25 +1096,52 @@ function drawFinaleScene(elapsed = 6500) {
 
 function startBackgroundMusic() {
   if (!state.musicOn) return;
-  try {
-    if (!state.songAudio) {
-      state.songAudio = new Audio("chornye_glaza_middle.mp3");
-      state.songAudio.preload = "auto";
-      state.songAudio.loop = true;
-      state.songAudio.volume = 0.42;
-    }
-    if (state.songAudio.paused) {
-      const playback = state.songAudio.play();
-      if (playback && typeof playback.catch === "function") playback.catch(() => {
-        // Some browsers may defer playback until the next user interaction.
-      });
-    }
-  } catch (error) {
-    console.warn("Background music could not start:", error);
-  }
+  const audio = audioContext();
+  if (!audio) return;
+  if (state.musicTimer) return;
+
+  // Original, gentle 8-bit love-theme: a warm arpeggio with a simple melody.
+  // No external audio file or network request is required.
+  const melody = [659, 784, 880, 784, 659, 587, 659, 0,
+                  523, 659, 784, 659, 587, 523, 587, 0,
+                  659, 784, 988, 880, 784, 659, 587, 0,
+                  523, 587, 659, 784, 659, 587, 523, 0];
+  const bass = [131, 131, 147, 147, 110, 110, 131, 131];
+  state.musicStep = 0;
+
+  const note = (frequency, duration, volume, wave = "triangle") => {
+    if (!frequency) return;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    const now = audio.currentTime;
+    osc.type = wave;
+    osc.frequency.setValueAtTime(frequency, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.035);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.03);
+  };
+
+  const tick = () => {
+    if (!state.musicOn) return;
+    const step = state.musicStep % melody.length;
+    note(melody[step], 0.19, 0.012, "triangle");
+    if (step % 4 === 0) note(bass[Math.floor(step / 4) % bass.length], 0.48, 0.009, "sine");
+    if (step % 8 === 0) note(melody[step] / 2, 0.42, 0.004, "sine");
+    state.musicStep++;
+  };
+  tick();
+  state.musicTimer = window.setInterval(tick, 220);
 }
 
 function stopBackgroundMusic() {
+  if (state.musicTimer) {
+    window.clearInterval(state.musicTimer);
+    state.musicTimer = null;
+  }
   if (state.songAudio && !state.songAudio.paused) state.songAudio.pause();
 }
 
@@ -1263,7 +1291,7 @@ bindJumpButton();
 
 $("sound").addEventListener("click", () => {
   state.musicOn = !state.musicOn;
-  $("sound").textContent = "♫ Sound: " + (state.musicOn ? "on" : "off");
+  $("sound").textContent = "♫ Music: " + (state.musicOn ? "on" : "off");
   if (state.musicOn) startBackgroundMusic();
   else stopBackgroundMusic();
 });

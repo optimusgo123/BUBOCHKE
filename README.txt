@@ -1,43 +1,46 @@
-BUBOCHKA V6 — full platformer update
+BUBOCHKA V7 — MARIANA ROUTE UPGRADE
 
-UPLOAD ALL FILES BELOW TO THE ROOT OF YOUR GITHUB PAGES REPOSITORY.
-Do not upload only index.html. Keep every filename exactly as shown.
+This update specifically upgrades Mariana's journey and fixes stale-image caching.
+Arman's route and character are retained from V6.
 
-Required files:
+UPLOAD ALL 12 FILES IN THIS ZIP TO THE ROOT OF YOUR GITHUB PAGES REPOSITORY.
+Choose to replace existing files when GitHub asks.
+
+Files:
 - index.html
 - style.css
 - game.js
 - mariana.png
+- mariana_jump_v7.png
 - arman.png
 - london.png
 - paris.png
 - germany.png
-- ukraine.png
-- poland.png
+- ukraine_v7.png
+- poland_v7.png
+- README.txt
+
+Mariana route:
+Ukraine → Poland → Germany.
+Ukraine now uses a detailed sunflower-field / Kyiv-inspired panorama.
+Poland uses a new Warsaw panorama with the Polish flag and recognizable skyline.
+Her character is slightly larger, has a dedicated jump pose extracted from the supplied sprite reference, and a more visible walk bob/lean animation.
+The movement, collision, camera and level systems are shared with Arman's route.
 
 Controls:
-- Left / Right arrows or A / D: move left and right.
+- Left / Right arrows or A / D: move.
 - Space / Up / W: jump.
-- Mobile: press and hold the on-screen arrow buttons; tap Jump.
+- Phone: hold arrow buttons and tap Jump.
 - Escape: pause.
 
-Gameplay:
-- Mariana: Ukraine → Poland → Germany.
-- Arman: England (London) → France (Paris) → Germany.
-- After the first character finishes, the second journey starts automatically after a short hand-off screen.
-- After both journeys, the final meeting screen appears.
-- No enemies.
-- Solid pipes, crates and brick blocks stop horizontal movement. Jump on or over them.
-- Platforms can be landed on from above.
-- Character art is flipped for left/right direction and animated with a walking bob and jump stretch.
-- Country backgrounds are separate panorama image files. Keep them in the same folder as index.html.
+Installation:
+1. Unzip this archive.
+2. Open repository BUBOCHKE.
+3. Add file → Upload files.
+4. Select all 12 files from this folder.
+5. Commit changes to main.
+6. Wait for GitHub Pages to publish.
+7. Open https://optimusgo123.github.io/BUBOCHKE/ and hard refresh with Ctrl+Shift+R.
 
-GitHub Pages:
-1. Open repository BUBOCHKE.
-2. Add file → Upload files.
-3. Select ALL 11 files from this folder.
-4. Commit changes to main.
-5. Wait for GitHub Pages to publish.
-6. Open https://optimusgo123.github.io/BUBOCHKE/ and hard-refresh with Ctrl+Shift+R.
-
-If the page is blank, check that all 7 PNG image files and both CSS/JS files are in the same root folder as index.html.
+Important:
+The updated Mariana route uses versioned image filenames (ukraine_v7.png, poland_v7.png, mariana_jump_v7.png) and game.js?v=7 to avoid the browser showing cached V6 images.

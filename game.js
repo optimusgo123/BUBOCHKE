@@ -27,6 +27,7 @@ const PLAYER_H = 88;
 
 const imageFiles = {
   mariana: "mariana.png",
+  marianaJump: "mariana_jump_v7.png",
   arman: "arman.png",
   london: "london.png",
   paris: "paris.png",
@@ -44,8 +45,8 @@ for (const [key, src] of Object.entries(imageFiles)) {
 
 const ROUTES = {
   mariana: [
-    { name: "UKRAINE 🇺🇦", key: "ukraine", label: "Ukraine" },
-    { name: "POLAND 🇵🇱", key: "poland", label: "Poland" },
+    { name: "UKRAINE 🇺🇦", key: "ukraine_v7", label: "Ukraine" },
+    { name: "POLAND 🇵🇱", key: "poland_v7", label: "Poland" },
     { name: "GERMANY 🇩🇪", key: "germany", label: "Germany" }
   ],
   arman: [
@@ -120,7 +121,7 @@ function startRoute() {
   state.player = {
     x: 92,
     y: GROUND_Y - PLAYER_H,
-    w: PLAYER_W,
+    w: character === "mariana" ? 54 : PLAYER_W,
     h: PLAYER_H,
     vx: 0,
     vy: 0,
@@ -628,7 +629,9 @@ function drawCoins(time) {
 
 function drawCharacter(time) {
   const player = state.player;
-  const image = loadImage(state.active);
+  const image = (state.active === "mariana" && !player.grounded)
+    ? (loadImage("marianaJump") || loadImage("mariana"))
+    : loadImage(state.active);
   const screenX = Math.round(player.x - state.cameraX);
   const moving = Math.abs(player.vx) > 0.1;
   const airborne = !player.grounded;
@@ -647,13 +650,14 @@ function drawCharacter(time) {
   } else if (moving) {
     // Two-step walk rhythm, keeping the supplied pixel-art character.
     const cycle = Math.sin(player.animationTime * 0.34);
-    bob = Math.abs(cycle) * 3;
-    lean = cycle * 0.025 * player.facing;
+    bob = Math.abs(cycle) * (state.active === "mariana" ? 4 : 3);
+    lean = cycle * (state.active === "mariana" ? 0.035 : 0.025) * player.facing;
     squashX = 1 + Math.abs(cycle) * 0.018;
     squashY = 1 - Math.abs(cycle) * 0.018;
   }
 
   ctx.save();
+  ctx.imageSmoothingEnabled = false;
   ctx.translate(screenX + player.w / 2, player.y + player.h);
   ctx.scale(player.facing * squashX, squashY);
   ctx.rotate(lean);
